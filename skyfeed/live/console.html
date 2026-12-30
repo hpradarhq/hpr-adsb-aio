@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skyfeed R7 • Hải Phòng</title>
+<title>Skyfeed R8 • Hải Phòng</title>
 <style>
 *{box-sizing:border-box}body{background:#09141f;color:#e6f1fb;font:14px system-ui;margin:auto;max-width:1580px;padding:18px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin:0 0 16px}b{color:#63ebcf}strong{font-size:22px;letter-spacing:-1px}small,label{color:#a5bcd1}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:14px}aside,article,#map{border:1px solid #294155;border-radius:14px;background:#101f2d;overflow:hidden}aside,article{padding:16px}article{margin-top:14px;overflow:auto}h3{margin:0 0 12px}button,input{font:inherit;color:inherit;border:1px solid #354d61;background:#192f42;border-radius:8px;padding:8px;cursor:pointer}button:hover,.on{border-color:#52dbbd;color:#74eed3}.rx{display:block;text-align:left;width:100%;margin:7px 0;line-height:1.65}.rx small{display:block}input{width:100%;cursor:text;margin:4px 0 9px;background:#09141f;font-family:monospace}#save{background:#57e3c4;color:#072420;font-weight:650}#map{position:relative;min-height:450px;touch-action:none;cursor:grab;isolation:isolate;background:#172e40}#tiles,#marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;filter:saturate(.63)}.pin{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50%;font-size:12px;font-weight:bold;background:#073c40;color:#fff;border:2px solid #62ffdd;box-shadow:0 1px 6px #0006;min-width:34px;height:34px;padding:0}.plane{background:transparent;border:0;width:24px;height:24px;min-width:0;box-shadow:none;filter:drop-shadow(0 1px 2px #0009)}.plane svg{fill:#1851bc;stroke:white;stroke-width:1.3}.draft{background:#a04e0c;border-color:#ffd092}nav,footer,#note{position:absolute;z-index:3;left:10px;top:10px;gap:4px}nav button{background:#0c2033ee}footer,#note{top:auto;bottom:0;left:auto;right:0;font-size:11px;background:#071728e8;padding:5px 9px}#note{bottom:30px;left:10px;right:auto;border-radius:6px}#note:empty{display:none}a{color:#99e6ff}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:left;font:13px monospace}td,th{padding:10px;border-bottom:1px solid #23384b}th{color:#9ebad1;font-weight:400}tr[data-pos]{cursor:pointer}tr[data-pos]:hover{background:#193047}p{line-height:1.5}#status{color:#ffcb82}#hint{font-size:12px;color:#afc4d7}#map.pick{cursor:crosshair}#map.pick .pin{pointer-events:none}@media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:380px}body{padding:9px}}
 
@@ -22,7 +22,7 @@ body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-ser
 #editor{max-width:570px}th,#routes th,#cfg pre{background:#e5f1f5}td,th{border-color:#c3dde8}a,b,#status,#warn,#error{color:#a3195b!important}button,input,#cfg select,#cfg input{background:white;color:#17324a;border-color:#48647a}#edit,#save,#apply{background:#a3195b;color:#fff}small,label,#hint,th,#routePanel p,#routePanel summary,#txPanel p,#cfg p,#routeSummary,#routePanel pre{color:#48647a}.on,button:hover{background:#c3dde8;color:#17324a}strong,h3{font-family:Head,sans-serif}#health{font-size:13px}
 #rb{background:#e7f3f6;padding:10px;border-left:4px solid #a3195b}#cfg .fields{grid-template-columns:59px 1.2fr 1.5fr .75fr 1.3fr 40px}@media(max-width:650px){#cfg .fields,#cfg #bridge .fields{grid-template-columns:1fr 1fr!important}}
 </style>
-<header><strong><b>HP</b>Radar &nbsp; <small>Skyfeed R7 · Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header><div class="line" id="health"><span id="perf">Đang đo CPU và RAM</span><span id="flow"></span><span id="warn"></span><button id="edit">Cấu hình I/O</button></div>
+<header><strong><b>HP</b>Radar &nbsp; <small>Skyfeed R8 · Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header><div class="line" id="health"><span id="perf">Đang đo CPU và RAM</span><span id="flow"></span><span id="warn"></span><button id="edit">Cấu hình I/O</button></div>
 <dialog id="cfg"><form id="form">
 <div class="line"><strong>Cấu hình Skyfeed</strong><button type="button" id="cancel">Đóng</button></div>
 <h3>Đầu vào <button type="button" id="addI">+ Thêm nguồn</button></h3>
@@ -39,7 +39,12 @@ body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-ser
 <label>Kinh độ<input id="airlon" type="text" inputmode="decimal"></label>
 <label>Cao độ (m MSL)<input id="airalt" type="text" inputmode="numeric"></label></div>
 <p>Chọn một đầu vào Beast. Cần sharing key hiện có. Key lưu bằng DPAPI trên Windows và truyền tới AirNav qua TCP không mã hóa. Nhập dấu - khi tắt để xóa. Tọa độ và cao độ là ghi chú cục bộ, có thể bỏ trống cả ba ô.</p></div>
-<p id="airremote">Nhập IPv4 và cổng nhận Beast của máy đích. Cấu hình sharing key trên máy đó.</p><div class="line actions"><button id="apply">Lưu và áp dụng</button><span role="alert" id="error"></span></div>
+<p id="airremote">Nhập IPv4 và cổng nhận Beast của máy đích. Cấu hình sharing key trên máy đó.</p><h3>FlightAware · ADEPT 2.2 · TLS 1.3</h3>
+<div class="fields" style="grid-template-columns:60px 95px 1fr">
+<label>Bật<input id="faon" type="checkbox"></label>
+<label>Nguồn<select id="fasrc"><option value="0">IN 1</option><option value="1">IN 2</option><option value="2">IN 3</option><option value="3">IN 4</option><option value="4">IN 5</option><option value="5">IN 6</option><option value="6">IN 7</option><option value="7">IN 8</option></select></label>
+<label>Feeder ID<input type="password" id="fakey" autocomplete="off" maxlength="36"></label></div>
+<p>Thử nghiệm Windows 11. Dùng UUID FlightAware hiện có, dừng PiAware cùng ID trước khi bật. Chỉ gửi DF17 sau khi đăng nhập thành công. Nhập dấu - khi tắt để xóa.</p><div class="line actions"><button id="apply">Lưu và áp dụng</button><span role="alert" id="error"></span></div>
 </form></dialog>
 
 <article id="routePanel">
@@ -51,7 +56,7 @@ body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-ser
 <p>TX tính cả dữ liệu điều khiển. TX thành công ở máy gửi chưa xác nhận máy chủ đã ghi nhận dữ liệu. Sự kiện gần nhất vẫn được giữ sau khi nối lại thành công.</p></details></article>
 <article id="txPanel"><div class="line"><h3>Chuyển tiếp</h3><span id="outSummary"></span><a href="/telemetry.json" target="_blank" rel="noopener">Telemetry JSON</a></div>
 <table><thead><tr><th>Đích TCP<th>Nguồn<th>Giao thức<th>Trạng thái<th>RX (B)<th>TX (B)<th>Dữ liệu (B)<th>kbit/s<th>Hàng đợi (B)<th>TX cuối<th>Sự kiện</thead><tbody id="txRows"></tbody></table>
-<p id="rb"></p></article>
+<p id="rb"></p><p style="background:#e7f3f6;padding:10px;border-left:4px solid #007565" id="fastats"></p></article>
 <main><div id="map" hidden></div><aside><h3>Trạm thu</h3><div id="list"></div>
 <p id="hint">Chọn trạm, nhập tọa độ anten WGS84 hoặc chọn điểm trên bản đồ. Tọa độ lưu trong trình duyệt này. Đổi IP trong Cấu hình I/O.</p>
 <form id="editor"><label>Vĩ độ · Latitude<input id="lat" type="number" step="any" required min="-85.051128" max="85.051128"></label><label>Kinh độ · Longitude<input id="lon" type="number" step="any" required min="-180" max="180"></label>
@@ -106,15 +111,17 @@ async function update(){
 function refresh(){clients=clientData&&Math.abs(last-clientData.now)<22&&Array.isArray(clientData.clients)?clientData.clients:[];cards()}
 select(selected);new ResizeObserver(draw).observe(map);draw();
 const fmt=n=>n.toLocaleString('vi-VN'),age=n=>n<0?'—':(n/1000).toFixed(1)+' s';
-const phase={auth:'Đang xác thực',rejected:'Từ chối xác thực',off:'Đã tắt',connecting:'Đang nối',retry:'Chờ nối lại',dns:'Tra DNS',waiting:'Chờ dữ liệu',idle:'Im lặng',sending:'Đang gửi',paused:'Tạm dừng'};
+const phase={waiting_client:'Đợi fr24feed',docker_unavailable:'Không tìm thấy Docker CLI',compose_error:'Compose lỗi',starting:'Khởi động',tls:'Đang bắt tay TLS',auth:'Đang xác thực',rejected:'Từ chối xác thực',off:'Đã tắt',connecting:'Đang nối',retry:'Chờ nối lại',dns:'Tra DNS',waiting:'Chờ dữ liệu',idle:'Im lặng',sending:'Đang gửi',paused:'Tạm dừng'};
 let historyRX=[],historyTX=[];
 function monitor(r){
+ {const x=r.flightaware;if(x)$('fastats').textContent='FlightAware · '+(x.enabled?'IN '+(x.source+1)+' · '+(phase[x.state]||x.state)+' · '+(x.authenticated?'Đã xác thực':x.tls?'TLS OK':'Chưa xác thực')+' · '+x.reports_queued+' báo cáo xếp hàng' +' · '+x.kbit_s.toFixed(2)+' kbit/s · TX '+fmt(x.tx_bytes)+' B · hàng đợi '+x.queue_bytes+' B · tràn '+x.overflows+(x.last_event?' · '+x.last_event+' '+x.last_error:''):'Đã tắt')}
  let sum=(a,f)=>a.reduce((v,x)=>v+f(x),0),b=r.airnav;
- let rxRate=sum(r.routes,x=>x.kbit_s),txRate=sum(r.outputs,x=>x.kbit_s)+b.kbit_s;
+ const more=[r.flightaware,r.fr24].filter(x=>x&&x.enabled);
+ let rxRate=sum(r.routes,x=>x.kbit_s),txRate=sum(r.outputs,x=>x.kbit_s)+b.kbit_s+sum(more,x=>x.kbit_s);
  $('perf').textContent='CPU '+(r.cpu_pct_core<0?'—':r.cpu_pct_core.toFixed(2)+'%')+' · RAM '+(r.working_set_mib<0?'—':r.working_set_mib.toFixed(1)+' MiB')+' · '+Math.floor(r.uptime_s/60)+' min';
  $('perf').title='CPU tính theo một lõi logic. RAM là Working Set của Skyfeed, không tính trình duyệt.';
  $('flow').textContent='RX '+rxRate.toFixed(1)+' · TX '+txRate.toFixed(1)+' kbit/s · '+sum(r.routes,x=>x.msg_s).toFixed(0)+' msg/s';
- const issues=r.routes.filter(x=>x.state!=='decoded').length+r.outputs.filter(x=>x.enabled&&x.state!=='sending').length+r.listeners.filter(x=>!x.listening).length+Number(b.enabled&&(!b.connected||b.last_tx_ms<0||b.last_tx_ms>10000));
+ const issues=more.filter(x=>x.state!=='sending').length+r.routes.filter(x=>x.state!=='decoded').length+r.outputs.filter(x=>x.enabled&&x.state!=='sending').length+r.listeners.filter(x=>!x.listening).length+Number(b.enabled&&(!b.connected||b.last_tx_ms<0||b.last_tx_ms>10000));
  $('warn').textContent=r.paused?'Tạm dừng':!r.routes.length?'Chưa bật đầu vào':issues?issues+' tuyến cần kiểm tra':'';
  $('outSummary').textContent=r.outputs.filter(x=>x.state==='sending').length+' / '+r.outputs.filter(x=>x.enabled).length+' đích đang gửi';
  $('txRows').replaceChildren();
@@ -181,6 +188,9 @@ $('edit').onclick=async()=>{
  for(const k of ['inputs','outputs','bridge'])$(k).replaceChildren();
  for(const x of config.inputs)fieldRow('I',x);
  for(const x of config.outputs)fieldRow('O',x);
+ const fa=config.flightaware;
+ $('faon').checked=!!fa.on;$('fasrc').value=String(fa.src);
+ $('fakey').value='';$('fakey').placeholder=fa.hasKey?'Đã lưu · bỏ trống để giữ':'36 ký tự';
  const a=config.airnav;
  fieldRow('B',a.managed?{...a,peer:'',port:32004}:a);
  $('airmode').value=String(a.managed||(!a.peer&&!a.on?1:0));
@@ -201,15 +211,19 @@ function encode(){
  const fields=[$('airmode').value,$('airkey').value.trim()||(config.airnav.hasKey?'*':'-'),...['lat','lon','alt'].map(k=>$('air'+k).value.trim())];
  if(fields.some(x=>/[\r\n,]/.test(x)))throw Error('Dùng dấu chấm thập phân');
  rows.push('A,'+fields.join(','));
+ const faid=$('fakey').value.trim()||(config.flightaware.hasKey?'*':'-');
+ if(/[\n\r,]/.test(faid))throw Error('Sai định dạng FlightAware');
+ rows.push(['F',+$('faon').checked,$('fasrc').value,faid].join(','));
  return rows.join('\n')
 }
-const errors={air:'Kiểm tra key, vĩ độ, kinh độ và cao độ nguyên của anten',key:'Sharing key cần 32 chữ hoặc số',ipv4:'Kiểm tra IPv4 và cổng đầu vào',syntax:'Kiểm tra tên máy và cổng',duplicate:'Trùng tuyến hoặc cổng cục bộ',uuid:'Cần UUID hợp lệ, đủ 36 ký tự',reenter:'Đích đã đổi. Nhập lại UUID hoặc nhập dấu - để xóa.',source:'Nguồn đã bị xóa. Chọn lại nguồn cho từng đích.',disabled:'Bật nguồn trước khi bật đầu ra',beast:'Chọn nguồn Beast đang hoạt động',loop:'Trùng cổng hoặc tạo vòng lặp',lan:'Nhập IPv4 LAN của máy RBFeeder',stale:'Cấu hình đã đổi. Đóng và mở lại.',save:'Không ghi được cấu hình vào đĩa'};
+const errors={fa:'Kiểm tra Feeder ID của FlightAware',air:'Kiểm tra key, vĩ độ, kinh độ và cao độ nguyên của anten',key:'Sharing key cần 32 chữ hoặc số',ipv4:'Kiểm tra IPv4 và cổng đầu vào',syntax:'Kiểm tra tên máy và cổng',duplicate:'Trùng tuyến hoặc cổng cục bộ',uuid:'Cần UUID hợp lệ, đủ 36 ký tự',reenter:'Đích đã đổi. Nhập lại UUID hoặc nhập dấu - để xóa.',source:'Nguồn đã bị xóa. Chọn lại nguồn cho từng đích.',disabled:'Bật nguồn trước khi bật đầu ra',beast:'Chọn nguồn Beast đang hoạt động',loop:'Trùng cổng hoặc tạo vòng lặp',lan:'Nhập IPv4 LAN của máy RBFeeder',stale:'Cấu hình đã đổi. Đóng và mở lại.',save:'Không ghi được cấu hình vào đĩa'};
 $('form').onsubmit=async e=>{
  e.preventDefault();$('apply').disabled=true;
  try{
   const body=encode();
   const dest=[...$('outputs').children].filter(row=>val(row,'on').checked).map(row=>val(row,'host').value+':'+val(row,'port').value);
   if(val($('bridge').firstChild,'on').checked)dest.push($('airmode').value==='1'?'AirNav Radar · sharing key và dữ liệu qua TCP không mã hóa':'RBFeeder '+val($('bridge').firstChild,'host').value+':'+val($('bridge').firstChild,'port').value);
+  if($('faon').checked)dest.push('FlightAware · ADEPT 2.2 · TLS 1.3');
   if(dest.length&&!confirm('Áp dụng và chia sẻ dữ liệu với\n'+dest.join('\n')))return;
   const res=await fetch('/apply',{method:'POST',headers:{'X-Skyfeed':'R3'},body});
   const result=await res.json();if(!result.ok)throw Error(errors[result.error]||result.error);
@@ -245,6 +259,7 @@ async function pollRoutes(){
   }
   prior=next;sampleAt=now
  }catch{
+  $('fastats').textContent='FlightAware · Mất kết nối HMI';
   report=null;$('txRows').replaceChildren();$('perf').textContent='Mất kết nối';$('flow').textContent=$('rb').textContent=$('outSummary').textContent='';$('routeRows').replaceChildren();$('routeSummary').textContent='Mất dữ liệu';$('listeners').textContent='';$('hex').textContent='';prior.clear()
  }
  setTimeout(pollRoutes,2000)

@@ -43,5 +43,6 @@ static void applyConfig(Config*newcfg,int first){
  if(first||memcmp(&newcfg->air,&cfg.air,sizeof(Air))||changed[newcfg->rb.src]||memcmp(&newcfg->rb,&cfg.rb,sizeof(Bridge))){
    clearNative();closefd(&rb.fd);memset(&rb,0,sizeof rb);rb.output=1;rb.fd=BAD;rb.port=newcfg->rb.port;
  }
+ if(first||changed[newcfg->fa.src]||memcmp(&newcfg->fa,&cfg.fa,sizeof(Feed)))faReset();
  if(!first){cfg=*newcfg;revision++;}
 }

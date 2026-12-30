@@ -1,3 +1,5 @@
+#include <openssl/ssl.h>
+#include <openssl/err.h>
 // POSIX test harness for the same stream, HTTP, map data and forwarding code.
 #include <stdio.h>
 #include <stdlib.h>

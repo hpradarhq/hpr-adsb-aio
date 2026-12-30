@@ -1,17 +1,19 @@
-# Skyfeed Tray R7 · Windows x64
+# Skyfeed Tray R8 · Windows x64
 
-Standalone C tray app with a local HPRadar Live map, Beast / SBS inputs, TCP forwarding and an experimental native AirNav adapter. The [R8 checklist](docs/Skyfeed-R8-Checklist.html) tracks FlightAware work. Download and open it offline. No native FlightAware or FR24 upload is implemented in R7.
+Portable C app with a loopback dashboard, HPRadar Live map, Beast and SBS input, TCP forwarding, AirNav Protobuf and an experimental native FlightAware ADEPT 2.2 output. This is an independent implementation. It does not register new stations, enable MLAT, execute server commands or impersonate PiAware. The [checklist](docs/Skyfeed-R8-Checklist.html) records the original test plan.
 
-## Build and test
+## Setup
 
-Run `bash build.sh` here on Linux x86-64 with Python 3, GCC and GNU binutils with i386pep support. The Windows executable is `out/Skyfeed-Tray.exe`. Run `bash verify.sh` with Node.js 24 for the loopback tests. Set READSB to an absolute readsb executable path for additional interoperability tests. The Linux harness substitutes a loopback test server for AirNav.
+Exit old tray instances. The public source uses documentation IPs. Copy Skyfeed.ini.example to Skyfeed.ini and set receiver addresses. The first launch reads a previous R7 or R5 profile if present, including enabled destinations. Settings are saved separately with Windows DPAPI. The HMI binds to 127.0.0.1 starting at port 18089. Use only on a trusted machine. Tile downloads require Internet access. Do not commit keys, personal receiver settings, real IDs or telemetry.
 
-## Configuration
+Open the Skyfeed panel, edit I/O and select one Beast source per service. The AirNav native adapter uses an existing sharing key sent over cleartext TCP. FlightAware needs an existing Feeder ID, an authorized station and Windows 11 TLS 1.3. Stop other clients using that ID. Verify account eligibility and client policy before live use. Skyfeed does not send the PC MAC or claim to be an official PiAware version. FlightAware may decline this login. Schannel uses the OS trust store. A service-specific CA not trusted by Windows will fail validation. Do not disable verification.
 
-Public source uses documentation IPs instead of the original station LAN settings. Copy Skyfeed.ini.example to Skyfeed.ini beside the executable and set receiver addresses. Use port 0 to disable an input. Saved settings take precedence. Existing R5 settings can be loaded when R7 has no config. Check previously enabled destinations before launch. The dashboard listens on loopback starting at port 18089. Map tiles require Internet access.
+In /telemetry.json inspect flightaware.state, tls, authenticated, reports_queued, tx_bytes and last_event. Errors may include Windows SSPI status values. AUTH is not proof of data acceptance. Check the station timestamp on the provider account. Only selected DF17 fields are sent, at most once per aircraft per five seconds. Position integrity fields are unknown. Full faup1090 parity, rate negotiation and health reporting are outside this build.
 
-Select one Beast source for AirNav. Enter an existing sharing key only on a trusted system and network. DPAPI protects the stored config, but the AirNav protocol transmits the key over unencrypted TCP. AUTH_OK confirms authentication only. Verify station updates separately. No key registration, remote commands, UAT or MLAT. Keep real settings, IDs, dashboard exports and keys out of Git.
+## Build and verification
+
+Run `bash build.sh` in this folder on Linux x86-64 with Python 3, GCC, GNU binutils supporting i386pep and OpenSSL development headers for the test harness. The output is out/Skyfeed-Tray.exe. The Windows app uses system libraries only. Run `bash verify.sh` with Node.js 24 and openssl. Set READSB to an absolute readsb executable path for integration tests. For independent decoding and byte-for-byte re-encoding set ADEPT_TCL to the PiAware package/fa_adept_codec directory and install Tcl. The harness uses OpenSSL on loopback and does not validate the Windows Schannel implementation. Full Windows and live provider tests remain open.
 
 ## Sources
 
-AirNav framing and message schema reference [rbfeeder](https://github.com/airnavsystems/rbfeeder). The UI adapts [HPRadar Live](https://github.com/ngtrthanh/hpradar-live). See [credits](live/CREDITS.md), LICENSE and component notices under live.
+[PiAware](https://github.com/flightaware/piaware), especially package/fa_adept_client.tcl, package/fa_adept_codec and programs/piaware/login.tcl. [FlightAware dump1090](https://github.com/flightaware/dump1090) net_io.c. [AirNav](https://github.com/airnavsystems/rbfeeder). UI adapted from [HPRadar Live](https://github.com/ngtrthanh/hpradar-live). See [credits](live/CREDITS.md), LICENSE and component notices under live.

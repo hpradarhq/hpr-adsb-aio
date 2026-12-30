@@ -33,13 +33,14 @@
    }catch(e){alert(e.message)}
  };
  $('resetdb').onclick=()=>{if(confirm('Xóa danh mục ICAO đã nhập trong trình duyệt?')){localStorage.removeItem('sky.types');location.reload()}};
- if(window.DEMO){$('sf').onclick=()=>window.skyNotice('Preview · Sample aircraft only. Run Skyfeed-Tray-R7.exe for live telemetry.');$('sfline').textContent='Preview · Simulated aircraft';$('sfperf').textContent='Map and aircraft controls are active';return}
+ if(window.DEMO){$('sf').onclick=()=>window.skyNotice('Preview · Sample aircraft only. Run Skyfeed-Tray-R8.exe for live telemetry.');$('sfline').textContent='Preview · Simulated aircraft';$('sfperf').textContent='Map and aircraft controls are active';return}
  async function stats(){
   try{
    const r=await (await fetch('telemetry.json',{signal:AbortSignal.timeout(4000)})).json(),rb=r.airnav;
-   const a=r.routes.reduce((s,x)=>s+x.kbit_s,0),b=r.outputs.reduce((s,x)=>s+x.kbit_s,rb.kbit_s);
+   const more=[r.flightaware,r.fr24].filter(x=>x&&x.enabled);
+   const a=r.routes.reduce((s,x)=>s+x.kbit_s,0),b=r.outputs.concat(more).reduce((s,x)=>s+x.kbit_s,rb.kbit_s);
    const good=r.routes.filter(x=>x.state==='decoded').length;
-   const errors=r.outputs.filter(x=>x.enabled&&x.state!=='sending').length+(rb.enabled&&rb.state!=='sending'?1:0);
+   const errors=r.outputs.concat(more).filter(x=>x.enabled&&x.state!=='sending').length+(rb.enabled&&rb.state!=='sending'?1:0);
    $('sf').classList.toggle('live',!!good&&good===r.routes.length&&!errors&&!r.paused);
    $('sfline').textContent=(r.paused?'Paused':good+'/'+r.routes.length+' RX')+'   ·   ↓ '+a.toFixed(1)+'   ↑ '+b.toFixed(1)+' kbit/s';
    $('sfperf').textContent=(r.cpu_pct_core>=0?'CPU '+r.cpu_pct_core.toFixed(2)+'%   ·   '+r.working_set_mib.toFixed(1)+' MiB   ·   ':'')+(rb.enabled?(rb.managed?(rb.authenticated?'AirNav AUTH_OK · ':'AirNav '):'RB OUT ')+rb.state:r.aircraft+' aircraft')+(errors?'   ·   '+errors+' TX !':'');

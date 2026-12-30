@@ -13,6 +13,7 @@ static struct {
 static void clearNative(void){memset(&an,0,sizeof an);}
 static int signedIn(void){return cfg.air.managed&&rb.state==2&&an.authenticated&&!paused;}
 static void nativeFrame(int source,int id,const u8*b){
+ faFrame(source,id,b);
  if(!signedIn()||source!=cfg.rb.src)return;
  Plane*p=findPlane(an.table,id);
  decodePlane(p,b);an.dirty[p-an.table]=1;

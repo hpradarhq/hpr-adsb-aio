@@ -121,6 +121,7 @@ static void beginSession(Source*r){
  r->headLen=0;r->head[0]=0;
 }
 #include "output.h"
+#include "flightaware.h"
 #include "bridge.h"
 static void pump(int channel){
  Source*r=in+channel;
@@ -165,7 +166,7 @@ static int json(char*d,const char*path){
  int station=!strcmp(path,"/stations.json"),client=!strcmp(path,"/clients.json");
  if(!strcmp(path,"/config.json"))return configJSON(d);
  if(!station&&!client&&strcmp(path,"/routes.json")&&strcmp(path,"/telemetry.json"))return -1;
- int n=station?sprintf(d,"["):client?sprintf(d,"{\"now\":%.3f,\"clients\":[",ts):sprintf(d,"{\"build\":\"R7\",\"routes\":[");
+ int n=station?sprintf(d,"["):client?sprintf(d,"{\"now\":%.3f,\"clients\":[",ts):sprintf(d,"{\"build\":\"R8\",\"routes\":[");
  int emitted=0;
  for(int i=0;i<N;i++){
   Source*r=in+i;
@@ -190,7 +191,7 @@ static int json(char*d,const char*path){
    n+=sprintf(d+n,"%s{\"protocol\":\"%s\",\"port\":%d,\"listening\":%d,\"clients\":%d}",emitted++?",":"",cfg.rx[i].sbs?"sbs_out":"beast_out",cfg.rx[i].relay,local[i]!=BAD,count);
  }
  n+=sprintf(d+n,"],\"now\":%.3f,\"uptime_s\":%.0f,\"cpu_pct_core\":%.2f,\"working_set_mib\":%.2f,\"aircraft\":%d,\"outputs\":",ts,(now-started)/1000.,cpu,ram,active);
- n+=outputJSON(d+n);
+ n+=outputJSON(d+n);n+=faJSON(d+n);
  const char*state=!cfg.rb.on?"off":paused?"paused":rb.state==1?"connecting":rb.state!=2?"retry":!rb.session?"waiting":now-rb.lastByte>=10000?"idle":"sending";
  if(cfg.air.managed&&cfg.rb.on&&!paused){
    if(an.blocked)state="rejected";
@@ -230,7 +231,7 @@ static int setup(void){
 static void tick(void){
  now=ticks();
  if(resetRequest){
-   resetRequest=0;clearNative();drop(&rb);rb.next=0;
+   resetRequest=0;faReset();clearNative();drop(&rb);rb.next=0;
    for(int i=0;i<N;i++){drop(in+i);in[i].next=0;drop(out+i);out[i].next=0;}
  }
  for(int i=0;i<8;i++){
@@ -258,7 +259,7 @@ static void tick(void){
     if(!k||(k<0&&!again()))closefd(&c->fd);
     flushout(c);
  }
- bridgePump();measure();
+ faPump();bridgePump();measure();
  int links=0;
  for(int i=0;i<N;i++){txPump(i);pump(i);links+=in[i].state==2;}
  connected=links;

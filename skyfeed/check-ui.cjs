@@ -34,5 +34,10 @@ vm.runInNewContext(s,env);
  await nodes.form.onsubmit({preventDefault(){}});
  assert.equal(posts[1],'reloaded',nodes.error.textContent);
  await nodes.edit.onclick();nodes.airkey.value='abcdef1234567890'.repeat(2);nodes.airlat.value='20.123';nodes.airlon.value='106.45';nodes.airalt.value='20';nodes.bridge.firstChild.children[0].firstChild.checked=true;await nodes.form.onsubmit({preventDefault(){}});assert.equal(posts[3],'reloaded',nodes.error.textContent);await nodes.edit.onclick();assert.match(nodes.airkey.placeholder,/Đã lưu/);assert.equal(nodes.airkey.value,'');assert.equal(nodes.airlat.value,'20.123');
+ nodes.faon.checked=true;nodes.fakey.value='12345678-1234-4567-89ab-0123456789ab';
+ if(nodes.fron){nodes.fron.checked=true;nodes.frkey.value='abcdef1234567890'}
+ await nodes.form.onsubmit({preventDefault(){}});assert.equal(posts[5],'reloaded',nodes.error.textContent);
+ await nodes.edit.onclick();assert.equal(nodes.fakey.value,'');assert(nodes.faon.checked);
+ if(nodes.fron){assert(nodes.fron.checked);assert.equal(nodes.frkey.value,'')}
  console.log('JS mock DOM + HTTP PASS');
 })().catch(err=>{console.error(err,posts,alerts);process.exitCode=1})

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#define MAGIC 0x53330701
+#define MAGIC 0x53330801
 #define HOST 128
 typedef struct{int on,sbs,port,relay;char host[HOST];} Input;
 typedef struct{int on,src,port;char host[HOST],uuid[37];} Output;
 typedef struct {int on,src,port;char peer[32];} Bridge;
 typedef struct{int managed;char key[33],lat[20],lon[20],alt[20];} Air;
-typedef struct{Air air;Bridge rb;int magic;Input rx[N];Output tx[N];} Config;
+typedef struct{int on,src;char key[37];} Feed;
+typedef struct{Air air;Bridge rb;int magic;Input rx[N];Output tx[N];Feed fa;} Config;
 static Config cfg,candidate;
 static unsigned revision=1;
 #include "platform.h"
@@ -70,9 +71,22 @@ static int coord(char*s,int max,int integer){
 static const char*parseConfig(char*text){
  Config*c=&candidate;memset(c,0,sizeof *c);c->magic=MAGIC;
  if(num(field(&text,10),999999999)!=(int)revision)return "stale";
- int seen=0;
+ int seen=0,feen=0;
  while(text&&*text){
    char*row=field(&text,10),*type=field(&row,',');
+   if(!strcmp(type,"F")){
+     Feed*f=&c->fa;
+     f->on=num(field(&row,','),1);f->src=num(field(&row,','),N-1);
+     char*k=field(&row,',');
+     if(feen++||!k||row||f->on<0||f->src<0)return "fa";
+     if(!strcmp(k,"*"))k=cfg.fa.key;
+     if(strcmp(k,"-")){
+       if(!uuidOK(k))return "fa";
+       memcpy(f->key,k,37);
+     }
+     if(f->on&&!*f->key)return "fa";
+     continue;
+   }
    if(!strcmp(type,"A")){
      Air*a=&c->air;
      char*m=field(&row,','),*k=field(&row,','),*lat=field(&row,','),*lon=field(&row,','),*alt=field(&row,',');
@@ -118,6 +132,7 @@ static const char*parseConfig(char*text){
  for(int i=0;i<N;i++){
    Input*x=c->rx+i;Output*y=c->tx+i;
    Bridge*b=&c->rb;
+   if(c->fa.on&&(!c->rx[c->fa.src].on||c->rx[c->fa.src].sbs))return "beast";
    if(!b->port)return "lan";
    if(c->air.managed){
      if(strcmp(b->peer,"rpiserver-ng.rb24.com")||b->port!=33755)return "air";
@@ -160,5 +175,5 @@ static int configJSON(char*d){
    n+=sprintf(d+n,"%s{\"id\":%d,\"on\":%d,\"src\":%d,\"host\":\"%s\",\"port\":%d,\"hasUUID\":%d}",cnt++?",":"",i,y->on,y->src,y->host,y->port,!!*y->uuid);
  }
  Bridge*b=&cfg.rb;
- return n+sprintf(d+n,"],\"airnav\":{\"on\":%d,\"src\":%d,\"port\":%d,\"peer\":\"%s\",\"managed\":%d,\"hasKey\":%d,\"lat\":\"%s\",\"lon\":\"%s\",\"alt\":\"%s\"}}",b->on,b->src,b->port,b->peer,cfg.air.managed,!!*cfg.air.key,cfg.air.lat,cfg.air.lon,cfg.air.alt);
+ return n+sprintf(d+n,"],\"flightaware\":{\"on\":%d,\"src\":%d,\"hasKey\":%d},\"airnav\":{\"on\":%d,\"src\":%d,\"port\":%d,\"peer\":\"%s\",\"managed\":%d,\"hasKey\":%d,\"lat\":\"%s\",\"lon\":\"%s\",\"alt\":\"%s\"}}",cfg.fa.on,cfg.fa.src,!!*cfg.fa.key,b->on,b->src,b->port,b->peer,cfg.air.managed,!!*cfg.air.key,cfg.air.lat,cfg.air.lon,cfg.air.alt);
 }

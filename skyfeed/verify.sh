@@ -10,3 +10,5 @@ python3 test.py
 if [ -n "${READSB:-}" ];then python3 readsb_test.py; python3 rbout_test.py;fi
 python3 testair.py
 python3 testmigration.py
+python3 testfa.py
+python3 testupgrade.py
