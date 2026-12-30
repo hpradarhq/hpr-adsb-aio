@@ -43,7 +43,7 @@ with ExitStack() as ctx:
         assert len(get('routes.json')['listeners'])==2
         r=get('routes.json')
         x,y=r['routes']
-        assert r['build']=='R8' and x['frames']==5 and x['decoded']==4 and x['crc_errors']==1
+        assert r['build']=='R9' and x['frames']==5 and x['decoded']==4 and x['crc_errors']==1
         assert x['session_bytes']==len(raw) and x['first_hex'].strip()==raw[:16].hex(' ').upper()
         assert y['state']=='decoded' and y['session_bytes']==len(line) and y['frames']==1
         b.sendall(b'MSG,1,1,1,abcdef,1,,,,,SHORT\r'+line.rstrip()+b',extra\n')

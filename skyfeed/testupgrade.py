@@ -17,3 +17,12 @@ with ExitStack() as ctx:
         assert r['airnav']['hasKey'] and not r['flightaware']['on'] and path.read_bytes()==old
         print('PASS decrypted R7 config, AirNav key retained, new feeds off')
     finally:p.terminate();p.wait()
+    prev=old[:144]+struct.pack('<I',0x53330801)+old[148:]+struct.pack('<ii37s3x',0,0,b'12345678-1234-4567-89ab-0123456789ab')
+    path.write_bytes(prev)
+    p=subprocess.Popen(['out/harness']+list(map(str,ports)),env=dict(os.environ,TESTCFG=str(path)))
+    try:
+        for s in [a,b]:ctx.enter_context(s.accept()[0])
+        r=json.load(urllib.request.urlopen(url+'/config.json'))
+        assert r['flightaware']['hasKey'] and r['airnav']['hasKey'] and not r['fr24']['on']
+        print('PASS R8 config migration to R9')
+    finally:p.terminate();p.wait()

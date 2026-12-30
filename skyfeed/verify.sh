@@ -12,3 +12,4 @@ python3 testair.py
 python3 testmigration.py
 python3 testfa.py
 python3 testupgrade.py
+python3 testfr.py

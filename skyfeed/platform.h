@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 static double ram=-1,cpu=-1;
 static int importR5(Config*c,const void*data,unsigned length){
+ if(length==__builtin_offsetof(Config,fr)){
+   memset(c,0,sizeof *c);memcpy(c,data,length);
+   if(c->magic!=0x53330801)return 0;
+   c->magic=MAGIC;return 1;
+ }
  unsigned r7=__builtin_offsetof(Config,fa);
  if(length==r7){
    memset(c,0,sizeof *c);memcpy(c,data,length);
@@ -20,8 +25,8 @@ static int systemPaths(void){
  u32 n=GetEnvironmentVariableW(u"LOCALAPPDATA",configPath,32768);
  if(!n||n>32700)return 0;
  memcpy(tempPath,configPath,n*2);
- memcpy(configPath+n,u"\\Skyfeed-Tray-R8.dat",sizeof(u"\\Skyfeed-Tray-R8.dat"));
- memcpy(tempPath+n,u"\\Skyfeed-Tray-R8.tmp",sizeof(u"\\Skyfeed-Tray-R8.tmp"));
+ memcpy(configPath+n,u"\\Skyfeed-Tray-R9.dat",sizeof(u"\\Skyfeed-Tray-R9.dat"));
+ memcpy(tempPath+n,u"\\Skyfeed-Tray-R9.tmp",sizeof(u"\\Skyfeed-Tray-R9.tmp"));
  command[0]='"';n=GetModuleFileNameW(NULL,command+1,32768);
  if(!n||n>=32768)return 0;
  command[n+1]='"';return 1;
@@ -56,12 +61,15 @@ static int loadDisk(Config*cfg){
  H f=CreateFileW(configPath,0x80000000,1,NULL,3,128,NULL);
  if(f==(H)-1&&GetLastError()==2){
    unsigned n=0;while(configPath[n])n++;
-   configPath[n-5]='7';
+   configPath[n-5]='8';f=CreateFileW(configPath,0x80000000,1,NULL,3,128,NULL);
+   if(f==(H)-1&&GetLastError()==2){
+     configPath[n-5]='7';
    f=CreateFileW(configPath,0x80000000,1,NULL,3,128,NULL);
+   }
    if(f==(H)-1&&GetLastError()==2){
      configPath[n-5]='5';f=CreateFileW(configPath,0x80000000,1,NULL,3,128,NULL);
    }
-   configPath[n-5]='8';legacy=1;
+   configPath[n-5]='9';legacy=1;
  }
  if(f==(H)-1)return GetLastError()==2?0:-1;
  int ok=ReadFile(f,bytes,sizeof bytes,&count,NULL);CloseHandle(f);

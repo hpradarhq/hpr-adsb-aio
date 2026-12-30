@@ -1,0 +1,26 @@
+services:
+  relay:
+    image: python:3-alpine
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:32159:32159", "127.0.0.1:18754:8754"]
+    command:
+      - python3
+      - -B
+      - -c
+      - |
+@RELAY@
+  fr24feed:
+    image: ghcr.io/sdr-enthusiasts/docker-flightradar24:latest
+    network_mode: service:relay
+    depends_on: [relay]
+    environment:
+      BEASTHOST: "127.0.0.1"
+      BEASTPORT: "30005"
+      MLAT: "no"
+      FR24KEY: "%s"
+      TZ: Asia/Ho_Chi_Minh
+    logging:
+      driver: none

@@ -3,13 +3,19 @@ from pathlib import Path
 from subprocess import run,check_output
 import struct,os,math,re
 from prepare import *
+import json,textwrap
+manifest=Path("compose.template").read_text().replace("@RELAY@",textwrap.indent(Path("relay.py").read_text().rstrip(),"        "))
+assert manifest.count("%")==1 and len(manifest)<3500
+Path("out").mkdir(exist_ok=True)
+Path("out/manifest.h").write_text("#define MANIFEST "+json.dumps(manifest)+"\n")
+
 out=Path('out');out.mkdir(exist_ok=True)
 def call(*a):run(list(a),check=True)
 call('gcc','-c','-Wall','-Werror','-mabi=ms','-mno-red-zone','-maccumulate-outgoing-args','-Os','-fno-strict-aliasing','-ffreestanding','-fpie','-fno-ident','-fno-asynchronous-unwind-tables','-fno-unwind-tables','-fshort-wchar','-Wno-trigraphs','-fno-stack-protector','-fno-builtin','tray.c','-o','out/tray.o')
 call('as','--64','out/assets.s','-o','out/assets.o')
 libs={
  'secur32':'AcquireCredentialsHandleW FreeCredentialsHandle InitializeSecurityContextW DeleteSecurityContext QueryContextAttributesW EncryptMessage DecryptMessage FreeContextBuffer',
- 'kernel32':'WaitForSingleObject GetCurrentProcess GetProcessTimes K32GetProcessMemoryInfo GetEnvironmentVariableW GetLastError LocalFree CreateFileW ReadFile WriteFile FlushFileBuffers MoveFileExW DeleteFileW CloseHandle CreateThread ExitProcess GetModuleFileNameW GetModuleHandleW GetPrivateProfileStringW GetSystemTimeAsFileTime GetTickCount64 Sleep',
+ 'kernel32':'SetHandleInformation CreateProcessW CreatePipe GetExitCodeProcess WaitForSingleObject GetCurrentProcess GetProcessTimes K32GetProcessMemoryInfo GetEnvironmentVariableW GetLastError LocalFree CreateFileW ReadFile WriteFile FlushFileBuffers MoveFileExW DeleteFileW CloseHandle CreateThread ExitProcess GetModuleFileNameW GetModuleHandleW GetPrivateProfileStringW GetSystemTimeAsFileTime GetTickCount64 Sleep',
  'user32':'AppendMenuW CreatePopupMenu CreateWindowExW DefWindowProcW DestroyMenu DestroyWindow DispatchMessageW FindWindowW GetCursorPos GetMessageW LoadIconW MessageBoxW PostMessageW PostQuitMessage RegisterClassW RegisterWindowMessageW SetForegroundWindow SetTimer TrackPopupMenu TranslateMessage',
  'shell32':'ShellExecuteW Shell_NotifyIconW',
  'advapi32':'RegOpenKeyExW RegQueryValueExW RegSetValueExW RegDeleteValueW RegCloseKey',

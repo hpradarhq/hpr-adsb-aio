@@ -3,7 +3,7 @@ import re,gzip,base64,json,sys
 L=Path("live")
 def b64(b):return base64.b64encode(b).decode()
 def read(n):return (L/n).read_text()
-s=read('index.html').split('<script src="sky.js">')[0].replace('HPRadar Live · Skyfeed R8','Skyfeed R8 · Sample traffic').replace('<b>Skyfeed R8</b>','<b>R8 · DEMO</b>').replace('<span>Open ↗</span>','<span>Credits</span>')
+s=read('index.html').split('<script src="sky.js">')[0].replace('HPRadar Live · Skyfeed R9','Skyfeed R9 · Sample traffic').replace('<b>Skyfeed R9</b>','<b>R9 · DEMO</b>').replace('<span>Open ↗</span>','<span>Credits</span>')
 css='\n'.join(read(x) for x in ['maplibre-gl.css','style.css','sky.css'])
 for f in L.glob('*.woff2'):css=css.replace('url('+f.name+')','url(data:font/woff2;base64,'+b64(f.read_bytes())+')')
 s=re.sub('<link rel="stylesheet" href="[^"]+">','',s).replace('</head>','<style>'+css+'</style></head>')
@@ -66,4 +66,4 @@ try{
 }catch(e){console.error(e);skyNotice('Open this file in Chrome or Edge with WebGL 2. '+e.message)}
 '''.replace('____',chr(36)+'{cc}').replace('__PACK__',json.dumps(data,separators=(',',':')))
 s+='<script type="module">\n'+js+'\n</script></body></html>'
-Path(sys.argv[1] if len(sys.argv)>1 else 'Skyfeed-R8-Preview.html').write_text(s)
+Path(sys.argv[1] if len(sys.argv)>1 else 'Skyfeed-R9-Preview.html').write_text(s)

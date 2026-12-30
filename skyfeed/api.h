@@ -66,3 +66,5 @@ extern int CryptProtectData(Blob*,W,void*,void*,void*,u32,Blob*),CryptUnprotectD
 extern int RegOpenKeyExW(H,W,u32,u32,H*),RegCloseKey(H),RegQueryValueExW(H,W,u32*,u32*,void*,u32*),RegSetValueExW(H,W,u32,u32,const void*,u32),RegDeleteValueW(H,W);
 extern int memcmp(const void*,const void*,S);
 extern u32 WaitForSingleObject(H,u32);
+extern int CreateProcessW(W,u16*,H,H,int,u32,H,W,H,H),CreatePipe(H*,H*,H,u32),GetExitCodeProcess(H,u32*);
+extern int SetHandleInformation(H,u32,u32);
