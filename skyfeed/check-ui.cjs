@@ -1,0 +1,38 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const html=fs.readFileSync('live/console.html','utf8'),s=html.split('<script>')[1].split('</script>')[0];
+class El{
+ constructor(){this.cells=[];this.dataset={};this.style={};this.classList={toggle(){}};this.children=[];this.clientWidth=1024;this.clientHeight=700}
+ set value(v){this.str=String(v)} get value(){return this.str||''}
+ get firstChild(){return this.children[0]}
+ set innerHTML(v){this.append(new El())}
+ querySelector(str){return this.children.flatMap(x=>x.children).find(x=>'[name='+x.name+']'===str)}
+ add(x){this.append(x)}
+ append(...els){this.children.push(...els)}
+ insertRow(){let r=new El();this.append(r);return r}
+ insertCell(){let c=new El();this.cells.push(c);return c}
+ replaceChildren(){this.children=[]}
+ setAttribute(){} showModal(){this.open=true} remove(){} close(){}
+}
+let nodes={},posts=[],alerts=[];
+for (let [,id] of html.matchAll(/id="([^"]+)"/g)){assert(!nodes[id]);nodes[id]=new El()}
+const document={getElementById:id=>nodes[id],createElement:()=>new El(),querySelectorAll:()=>[],addEventListener(){}};
+let port=process.argv[2];
+let env={console,document,Option:El,Image:El,ResizeObserver:class{observe(){}},AbortSignal,localStorage:{getItem(){}},innerWidth:1200,alert:m=>alerts.push(m),setTimeout(){},performance,location:{protocol:'http:',reload(){posts.push('reloaded')}},confirm:()=>true,fetch:async(path,args)=>{
+ const base='http://127.0.0.1:'+port;
+ if(path==='/apply'){posts.push(args.body);args.headers.Origin=base}
+ return fetch(base+'/'+path.replace(/^\//,''),args)
+}};
+env.window=env;env.parent=env;
+vm.runInNewContext(s,env);
+(async()=>{
+ await new Promise(r=>setTimeout(r,500));
+ assert.match(nodes.routeSummary.textContent,/2 \/ 2/);assert.equal(nodes.rows.children.length,1);
+ if(nodes.q){nodes.q.value='ABC';nodes.q.oninput();assert.equal(nodes.hits.children.length,1);nodes.rows.firstChild.onclick();assert.match(nodes.ident.textContent,/ABC/);assert.equal(nodes.chips.children.length,5)}
+ await nodes.edit.onclick();
+ assert.deepEqual(alerts,[]);assert.equal(nodes.inputs.children.length,2);
+ assert.equal(nodes.outputs.children.length,2);assert.equal(nodes.bridge.firstChild.children[3].firstChild.value,'33755');
+ await nodes.form.onsubmit({preventDefault(){}});
+ assert.equal(posts[1],'reloaded',nodes.error.textContent);
+ await nodes.edit.onclick();nodes.airkey.value='abcdef1234567890'.repeat(2);nodes.airlat.value='20.123';nodes.airlon.value='106.45';nodes.airalt.value='20';nodes.bridge.firstChild.children[0].firstChild.checked=true;await nodes.form.onsubmit({preventDefault(){}});assert.equal(posts[3],'reloaded',nodes.error.textContent);await nodes.edit.onclick();assert.match(nodes.airkey.placeholder,/Đã lưu/);assert.equal(nodes.airkey.value,'');assert.equal(nodes.airlat.value,'20.123');
+ console.log('JS mock DOM + HTTP PASS');
+})().catch(err=>{console.error(err,posts,alerts);process.exitCode=1})

@@ -1,0 +1,6 @@
+/out/
+/page.h
+__pycache__/
+*.dat
+*.exe
+Skyfeed.ini

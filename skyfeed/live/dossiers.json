@@ -1,0 +1,268 @@
+{
+ "9355551": {
+  "name": "COSCO PACIFIC",
+  "mmsi": 477107200,
+  "kind": "container",
+  "long": 349,
+  "beam": 46,
+  "approved": true,
+  "hull": "#1f4f9c",
+  "stackCol": "#1f62a8",
+  "house": 0.72,
+  "guess": [
+   "bridge at 72 % of the length: counted from the container bays, give or take 5 %",
+   "funnel right behind the bridge"
+  ],
+  "photos": [
+   {
+    "file": "ships/9355551-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Puerto_de_Prince_Rupert_(Columbia_Brit%C3%A1nica_-_Canad%C3%A1).jpg",
+    "by": "Ramón Cutanda López",
+    "licence": "CC BY 2.0",
+    "date": "2018-07-18",
+    "shows": "blue hull, COSCO SHIPPING"
+   },
+   {
+    "file": "ships/9355551-2.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:COSCO_Pacific_departing_(7228600534).jpg",
+    "by": "BriYYZ",
+    "licence": "CC BY-SA 2.0",
+    "date": "2012-05-18",
+    "shows": "old grey hull; bridge, bays and blue funnel"
+   }
+  ]
+ },
+ "9684641": {
+  "name": "YM WISH",
+  "mmsi": 563286300,
+  "kind": "container",
+  "long": 368,
+  "beam": 51,
+  "approved": true,
+  "hull": "#2b2e34",
+  "stackCol": "#e3e6e8",
+  "house": 0.42,
+  "stack": 0.78,
+  "guess": [
+   "bridge at 42 % and funnel at 78 % of the length: counted from the container bays, give or take 5 %",
+   "colours are ten years old"
+  ],
+  "photos": [
+   {
+    "file": "ships/9684641-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:YM_WISH_-_IMO_9684641,_Port_of_Hamburg.jpg",
+    "by": "LuFiLa",
+    "licence": "CC BY-SA 4.0",
+    "date": "2016-10-07",
+    "shows": "black hull, container bays from bow to stern"
+   },
+   {
+    "file": "ships/9684641-2.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:YM_WISH_-_IMO_9684641,_Port_of_Antwerp.JPG",
+    "by": "Alf van Beem",
+    "licence": "CC0",
+    "date": "2015-08-04",
+    "shows": "bridge and white funnel stand apart"
+   }
+  ]
+ },
+ "9723980": {
+  "name": "LAMPARD",
+  "mmsi": 563043700,
+  "kind": "bulk",
+  "long": 200,
+  "beam": 32,
+  "approved": true,
+  "hull": "#25292d",
+  "deck": "#8c463c",
+  "hatch": "#96483f",
+  "crane": "#e6dec6",
+  "stackCol": "#1f5583",
+  "holds": 5,
+  "cranes": 4,
+  "guess": [
+   "five holds: four cranes stand between them"
+  ],
+  "photos": [
+   {
+    "file": "ships/9723980-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Bulk_carrier_ships_at_Port_of_Brownsville.jpg",
+    "by": "Quintin Soloviev",
+    "licence": "CC BY 4.0",
+    "date": "2026-10-08",
+    "shows": "the ship on the left: hull now black, blue funnel, one lifeboat at the stern"
+   },
+   {
+    "file": "ships/9723980-2.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Lampard_(ship,_2015)_IMO_9723980_Vlothaven,_Port_of_Amsterdam_pic1.jpg",
+    "by": "Alf van Beem",
+    "licence": "CC0",
+    "date": "2019-02-17",
+    "shows": "blue hull then; four cranes, red-brown hatches"
+   }
+  ],
+  "band": "#2d6a9c",
+  "boat": -0.28
+ },
+ "9597202": {
+  "name": "ALPHA VISION",
+  "mmsi": 241209000,
+  "kind": "bulk",
+  "long": 229,
+  "beam": 32,
+  "approved": true,
+  "hull": "#1f5c9e",
+  "stackCol": "#eceae4",
+  "holds": 7,
+  "cranes": 0,
+  "guess": [
+   "seven holds, no cranes: usual for 229 x 32 m, the photo shows only the stern",
+   "colours are fourteen years old"
+  ],
+  "photos": [
+   {
+    "file": "ships/9597202-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Ship_at_Paradeep_Port.jpg",
+    "by": "Jnanaranjan sahu",
+    "licence": "CC BY-SA 4.0",
+    "date": "2012-10-02",
+    "shows": "blue hull, white funnel with red bands, one lifeboat behind it"
+   }
+  ],
+  "band": "#c23a3a",
+  "boat": 0
+ },
+ "9803120": {
+  "name": "DA TAI SHAN",
+  "mmsi": 477151700,
+  "kind": "tanker",
+  "long": 110,
+  "beam": 20,
+  "approved": true,
+  "hull": "#b5332a",
+  "crane": "#eef0ee",
+  "guess": [
+   "pipes on deck: the usual tanker",
+   "one lifeboat at the stern: its white frame shows, the boat itself does not"
+  ],
+  "photos": [
+   {
+    "file": "ships/9803120-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Asphalt_%26_Bitumen_Tanker_Da_Tai_Shan_at_Kwinana_Bulk_Jetty,_May_2022_02.jpg",
+    "by": "Calistemon",
+    "licence": "CC BY-SA 4.0",
+    "date": "2022-05-24",
+    "shows": "red hull, white bridge at the stern, white hose crane amidships"
+   }
+  ],
+  "boat": 0
+ },
+ "9645889": {
+  "name": "CSCL BOHAI SEA",
+  "mmsi": 477441800,
+  "kind": "container",
+  "long": 335,
+  "beam": 48,
+  "approved": true,
+  "sister": true,
+  "builder": "Dalian Shipbuilding",
+  "hull": "#1d56a8",
+  "stackCol": "#1f62a8",
+  "house": 0.72,
+  "guess": [
+   "no photo of this ship yet: laid out after two sister ships of the same series",
+   "hull colour: green when new like CSCL Summer, blue like CSCL South China Sea if repainted since",
+   "bridge at 72 % of the length, measured on the side view of CSCL South China Sea"
+  ],
+  "photos": [
+   {
+    "file": "ships/9645889-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:CSCL_Summer_(ship,_2014).jpg",
+    "by": "tdlucas5000",
+    "licence": "CC BY-SA 2.0",
+    "date": "2014-05-25",
+    "shows": "sister from the same yard, Dalian: five bays behind the bridge",
+    "of": "CSCL SUMMER"
+   },
+   {
+    "file": "ships/9645889-2.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Seattle_-_Cosco_ship_seen_from_Discovery_Park_01.jpg",
+    "by": "Joe Mabel",
+    "licence": "CC BY-SA 4.0",
+    "date": "2021-01-30",
+    "shows": "sister in COSCO SHIPPING blue, clean side view",
+    "of": "CSCL SOUTH CHINA SEA"
+   }
+  ]
+ },
+ "9462029": {
+  "name": "APL SALALAH",
+  "mmsi": 566410000,
+  "kind": "container",
+  "long": 347,
+  "beam": 45,
+  "approved": true,
+  "sister": true,
+  "hull": "#232b35",
+  "deck": "#7d3a36",
+  "stackCol": "#e3e6e8",
+  "house": 0.71,
+  "guess": [
+   "no photo of this ship yet: same size and next IMO number as APL Southampton, same yard not confirmed",
+   "bridge at 71 % of the length: bay numbers up to 59 ahead of the bridge make fifteen 40 foot bays",
+   "funnel colour"
+  ],
+  "photos": [
+   {
+    "file": "ships/9462029-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:2016_Port_de_Barcelona_-_24.jpg",
+    "by": "Jordiferrer",
+    "licence": "CC BY-SA 4.0",
+    "date": "2016-05-12",
+    "shows": "likely sister: black hull, red lashing bridges",
+    "of": "APL SOUTHAMPTON"
+   },
+   {
+    "file": "ships/9462029-2.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:2016_Port_de_Barcelona_-_28.jpg",
+    "by": "Jordiferrer",
+    "licence": "CC BY-SA 4.0",
+    "date": "2016-05-12",
+    "shows": "bridge over the full beam, one lifeboat on each side, bay numbers",
+    "of": "APL SOUTHAMPTON"
+   }
+  ]
+ },
+ "9403279": {
+  "name": "HYPERION LEADER",
+  "mmsi": 431578000,
+  "kind": "pctc",
+  "long": 190,
+  "beam": 28.2,
+  "approved": true,
+  "hull": "#1f5c9e",
+  "deck": "#5f6577",
+  "stackCol": "#326b96",
+  "band": "#ffffff",
+  "guess": [
+   "side ramp: only from the owner's table; the starboard photos of 2011 and 2026 show no door there, only the recess of the accommodation ladder at 0.72",
+   "starboard lifeboat and roof edges partly hidden: give or take 2 %"
+  ],
+  "photos": [],
+  "sources": [
+   {
+    "what": "190.03 x 28.20 m, built 2010, Shin Kurushima; https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9403279",
+    "by": "ClassNK register, read 2026-12-29"
+   },
+   {
+    "what": "aerial photo from the port quarter: deck layout and colours measured on it",
+    "by": "owner, 2026-12-29; photographer and licence not known, so the photo is not shown here"
+   },
+   {
+    "what": "funnel to starboard, two red stripes on white: https://www.nyk.com/english/news/2026/20260414_02.html",
+    "by": "NYK Line, looked at, picture not copied"
+   }
+  ],
+  "band2": "#c2303c"
+ }
+}

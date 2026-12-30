@@ -1,0 +1,69 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skyfeed R8 · FlightAware</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:940px;background:#f1f5f9;color:#142940;font:16px/1.48 system-ui;padding:24px}header{background:#102a43;color:white;padding:24px;border-radius:14px}small,b{font:600 13px monospace;letter-spacing:.05em;color:#167265}header small{color:#84ebd1}h1{font-size:clamp(23px,5vw,34px);margin:10px 0}h2{font-size:18px;margin:25px 0 8px}progress{width:100%;accent-color:#1bc19e;height:16px}section{background:white;border:1px solid #d9e3eb;border-radius:10px;padding:0 16px}label{display:flex;gap:10px;align-items:flex-start;padding:13px 0;border-bottom:1px solid #e3ebef;cursor:pointer}label:last-child{border:0}input{width:19px;height:19px;flex:none;accent-color:#117662}label:has(:checked){color:#50766b}button,a{color:#085e75}button{background:white;border:1px solid #b4c9d5;padding:10px;border-radius:6px;font:inherit;cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}p,footer{font-size:14px}span{float:right;color:#526778;font:14px monospace}textarea{width:100%;min-height:94px;padding:10px;font:inherit;border:1px solid #c6d4dd} @media print{nav{display:none}label{break-inside:avoid}header{color:black;background:white}body{padding:0;font-size:12px}}
+</style>
+<header><small>HPRADAR / SKYFEED · WINDOWS X64 · 31.12.2026</small><h1>R8 · FlightAware native</h1><div id="count"></div><progress id="bar"></progress><p id="gate"></p></header>
+<p><b>R7 / 318 s</b>　23 máy bay · 34,59 MiB · Beast 243 msg/s · SBS 92 msg/s · HPRadar 37,81 kbit/s · AirNav 3,81 kbit/s. Số đo tại một thời điểm. AirNav đã trả AUTH_OK, chưa xác nhận từng báo cáo.</p>
+<nav><button id="save">Lưu bản HTML đã đánh dấu</button><button onclick="window.print()">In / PDF</button><button id="filter">Chỉ việc còn lại</button></nav>
+<main></main>
+<h2>Biên bản thử</h2><textarea placeholder="Ngày giờ, build, trạm, thời lượng, số liệu, lỗi, bằng chứng. Không ghi key hoặc UUID đầy đủ."></textarea>
+<footer><p id="notice">Lưu tự động trong trình duyệt khi được phép. Tải bản HTML đã đánh dấu để chuyển máy.</p>
+<a href="https://github.com/flightaware/piaware">PiAware / ADEPT</a> · <a href="https://github.com/flightaware/dump1090/blob/master/faup1090.c">faup1090.c</a> · <a href="https://www.flightradar24.com/blog/wp-content/uploads/2023/02/fr24feed-manual.pdf">FR24 Feed Manual</a></footer>
+<script id="snapshot" type="application/json">null</script>
+<script>
+const groups=[
+['R7 · Mốc đối chiếu',[
+'Hai nguồn IN 1 Beast và IN 2 SBS đều decoded. Cả hai có 0 lỗi CRC được báo cáo.',
+'HPRadar đang gửi, hàng đợi 0 byte và không tràn.',
+'AirNav trả mã 4, đã xếp hàng 1.489 báo cáo trong 120 lô.']],
+['R8 · 01 / Giao thức và quyền sử dụng',[
+'Đã xác định PiAware dùng ADEPT, kết nối TLS có nén, UUID và dữ liệu lọc từ faup1090.',
+'Ghi phiên bản mã nguồn tham chiếu, kiểm tra điều khoản kết nối của client bên thứ ba và giấy phép phần mã định tái sử dụng.',
+'Đối chiếu endpoint, tên chứng thư, thứ tự TLS và nén, định dạng bản tin, đăng nhập, phản hồi và nhịp giữ kết nối.',
+'Chốt phạm vi thử với một Feeder ID hiện có. Chưa đăng ký trạm mới, chưa bật MLAT hoặc lệnh điều khiển từ xa.']],
+['R8 · 02 / Adapter C trong EXE',[
+'Giữ cấu hình R7, thêm FlightAware OUT tắt mặc định. Khi nâng cấp vẫn giữ đúng hai nguồn, HPRadar và AirNav.',
+'Chọn duy nhất IN 1 cổng 30005. Loại SBS, dữ liệu MLAT trả về, UAT và frame đánh dấu không chuyển tiếp.',
+'So sánh cùng bản ghi Beast với faup1090. Đối chiếu ICAO, callsign, tọa độ, độ cao, tốc độ, thời gian hết hạn và tần suất gửi. Ghi rõ trường chưa hỗ trợ.',
+'Kết nối bất đồng bộ, kiểm tra chứng thư và hostname bằng Schannel. Từ chối lỗi TLS, không hạ cấp sang TCP thuần.',
+'Đăng nhập đúng định danh Skyfeed. Chỉ gửi báo cáo khi máy chủ chấp nhận. Có timeout, giữ kết nối và tăng thời gian chờ khi nối lại.',
+'Hàng đợi giới hạn riêng. FlightAware chậm hoặc mất kết nối không làm nghẽn HPRadar và AirNav.']],
+['R8 · 03 / HMI và chẩn đoán',[
+'Cho phép chọn nguồn, nhập, giữ, đổi và xóa Feeder ID. Lưu bằng DPAPI. Không hiện UUID đầy đủ trong JSON, log hoặc MCP.',
+'Hiện riêng DNS, TCP, TLS, đăng nhập, gửi dữ liệu và lỗi. Xóa trạng thái đã xác thực khi mất phiên.',
+'Đếm báo cáo xếp hàng, byte thực gửi, tuổi lần gửi cuối, độ dài hàng đợi, tràn và số lần nối lại. Không suy ra cloud đã nhận từ TX.']],
+['R8 · 04 / Điều kiện trước khi dùng ID thật',[
+'Máy chủ mô phỏng kiểm tra đăng nhập thành công, từ chối ID, chứng thư sai, timeout, gói phân mảnh, nén lỗi và mất mạng giữa phiên.',
+'Phát lại cùng ICAO từ hai nguồn với callsign khác nhau. Chỉ dữ liệu Beast của nguồn đã chọn đi tới FlightAware.',
+'Chạy hồi quy bản đồ, tray, cấu hình, MCP, Beast, SBS, HPRadar và AirNav. Kiểm tra khôi phục R7 bằng tệp gốc.',
+'Build lại từ ZIP cho ra EXE trùng SHA-256. Chạy thử Windows x64 không cài Docker, Python hay PiAware.']],
+['R8 · 05 / Nghiệm thu trạm thật',[
+'Xác nhận quyền dùng trạm. Dừng client khác dùng cùng Feeder ID. Sao lưu cấu hình R7 trước khi bật R8.',
+'Đối chiếu UUID trạm, đăng nhập và thời điểm cập nhật trên tài khoản FlightAware. Lưu bằng chứng đã che định danh.',
+'Đo R7 và R8 trên cùng tải trong 30 phút. Ghi CPU trung bình, working set p95, lưu lượng và số lần tràn. Mục tiêu đề xuất EXE dưới 5 MiB, working set p95 dưới 40 MiB.',
+'Chạy 24 giờ, thử mất mạng và khởi động lại. Xác nhận tự phục hồi, không tràn hàng đợi, không mất cấu hình, HPRadar và AirNav vẫn hoạt động.']],
+['R9 · FR24 / Khảo sát riêng',[
+'Đã xác định fr24feed hỗ trợ beast-tcp và sharing key riêng.',
+'Xác minh tài liệu giao thức upload hoặc SDK được phép sử dụng trước khi cam kết tích hợp native.',
+'Nếu dùng fr24feed bên ngoài, kiểm tra kết nối từ cùng máy tới 127.0.0.1 cổng 30005 và đối chiếu trạng thái trên tài khoản FR24.']]];
+const $=id=>document.getElementById(id),key='skyfeed-r8-review-20261231',note=document.querySelector('textarea');
+let state=JSON.parse($('snapshot').textContent),only=false;
+try{state=JSON.parse(localStorage.getItem(key))||state}catch{}
+let boxes=[],rows=[];
+groups.forEach(([name,items],g)=>{
+const h=document.createElement('h2'),s=document.createElement('section');h.textContent=name;h.append(document.createElement('span'));document.querySelector('main').append(h,s);
+boxes[g]=items.map((t,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=state?.checks[g][i]??(g===0||((g===1||g===6)&&i===0));l.append(c,document.createTextNode(t));s.append(l);rows.push(l);return c})});
+note.value=state?.notes||'';
+const snapshot=()=>({checks:boxes.map(a=>a.map(c=>c.checked)),notes:note.value});
+function update(){
+const n=a=>a.filter(c=>c.checked).length,r=boxes.slice(1,6).flat(),pre=boxes.slice(1,5).flat();
+$('count').textContent=n(r)+' / '+r.length+' mục R8 hoàn tất';$('bar').max=r.length;$('bar').value=n(r);
+$('gate').textContent=n(pre)!==pre.length?'Chưa đủ điều kiện thử Feeder ID thật':n(r)<r.length?'Đủ checklist thử trạm · Chưa nghiệm thu':'Đã đánh dấu đủ các mục R8 · Đối chiếu biên bản';
+document.querySelectorAll('h2 span').forEach((s,i)=>s.textContent=n(boxes[i])+' / '+boxes[i].length);
+rows.forEach(l=>l.style.display=only&&l.firstChild.checked?'none':'');
+}
+document.oninput=()=>{update();try{localStorage.setItem(key,JSON.stringify(snapshot()))}catch{$('notice').textContent='Trình duyệt chặn lưu cục bộ. Dùng nút lưu HTML.'}};
+$('filter').onclick=()=>{only=!only;$('filter').textContent=only?'Hiện tất cả':'Chỉ việc còn lại';update()};
+$('save').onclick=()=>{const page=document.documentElement.cloneNode(true);page.querySelector('main').replaceChildren();page.querySelector('#filter').textContent='Chỉ việc còn lại';page.querySelector('#snapshot').textContent=JSON.stringify(snapshot()).replaceAll('<','\\u003c');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>'+page.outerHTML],{type:'text/html'}));a.download='Skyfeed-R8-Progress.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+update();
+</script></html>

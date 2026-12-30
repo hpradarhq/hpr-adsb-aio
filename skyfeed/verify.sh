@@ -1,0 +1,12 @@
+set -eu
+bash build.sh
+node --test tests-*.mjs
+node test-map.mjs
+python3 testui.py
+python3 checkmcp.py
+python3 testassets.py
+python3 tests3.py
+python3 test.py
+if [ -n "${READSB:-}" ];then python3 readsb_test.py; python3 rbout_test.py;fi
+python3 testair.py
+python3 testmigration.py

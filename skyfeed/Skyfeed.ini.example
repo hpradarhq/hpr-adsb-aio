@@ -1,0 +1,7 @@
+[Skyfeed]
+BeastIP=192.0.2.1
+BeastPort=30005
+SbsIP=192.0.2.2
+SbsPort=30003
+LocalBeast=30005
+LocalSbs=30003

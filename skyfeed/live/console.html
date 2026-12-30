@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyfeed R7 • Hải Phòng</title>
+<style>
+*{box-sizing:border-box}body{background:#09141f;color:#e6f1fb;font:14px system-ui;margin:auto;max-width:1580px;padding:18px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin:0 0 16px}b{color:#63ebcf}strong{font-size:22px;letter-spacing:-1px}small,label{color:#a5bcd1}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:14px}aside,article,#map{border:1px solid #294155;border-radius:14px;background:#101f2d;overflow:hidden}aside,article{padding:16px}article{margin-top:14px;overflow:auto}h3{margin:0 0 12px}button,input{font:inherit;color:inherit;border:1px solid #354d61;background:#192f42;border-radius:8px;padding:8px;cursor:pointer}button:hover,.on{border-color:#52dbbd;color:#74eed3}.rx{display:block;text-align:left;width:100%;margin:7px 0;line-height:1.65}.rx small{display:block}input{width:100%;cursor:text;margin:4px 0 9px;background:#09141f;font-family:monospace}#save{background:#57e3c4;color:#072420;font-weight:650}#map{position:relative;min-height:450px;touch-action:none;cursor:grab;isolation:isolate;background:#172e40}#tiles,#marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;filter:saturate(.63)}.pin{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50%;font-size:12px;font-weight:bold;background:#073c40;color:#fff;border:2px solid #62ffdd;box-shadow:0 1px 6px #0006;min-width:34px;height:34px;padding:0}.plane{background:transparent;border:0;width:24px;height:24px;min-width:0;box-shadow:none;filter:drop-shadow(0 1px 2px #0009)}.plane svg{fill:#1851bc;stroke:white;stroke-width:1.3}.draft{background:#a04e0c;border-color:#ffd092}nav,footer,#note{position:absolute;z-index:3;left:10px;top:10px;gap:4px}nav button{background:#0c2033ee}footer,#note{top:auto;bottom:0;left:auto;right:0;font-size:11px;background:#071728e8;padding:5px 9px}#note{bottom:30px;left:10px;right:auto;border-radius:6px}#note:empty{display:none}a{color:#99e6ff}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:left;font:13px monospace}td,th{padding:10px;border-bottom:1px solid #23384b}th{color:#9ebad1;font-weight:400}tr[data-pos]{cursor:pointer}tr[data-pos]:hover{background:#193047}p{line-height:1.5}#status{color:#ffcb82}#hint{font-size:12px;color:#afc4d7}#map.pick{cursor:crosshair}#map.pick .pin{pointer-events:none}@media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:380px}body{padding:9px}}
+
+#list{max-height:210px;overflow:auto}#routes{max-height:350px;overflow:auto}
+#routes th{position:sticky;top:0;background:#122637}
+#routeSummary{font-size:14px;font-weight:500;color:#a5bcd1}
+#routePanel h3{margin-bottom:5px}#routePanel p{color:#a5bcd1;margin:6px 0 10px}
+#routes td:nth-child(n+5),#routes th:nth-child(n+5){text-align:right}
+#routePanel details{margin-top:10px}#routePanel summary{cursor:pointer;color:#a5bcd1}
+#routePanel{margin:0 0 14px}#routePanel th,#routePanel td{white-space:nowrap;text-align:right}#routePanel td:nth-child(-n+3),#routePanel th:nth-child(-n+3){text-align:left}
+#routePanel pre{overflow:auto;color:#c7dff1}#routePanel a{color:#63ebcf}#routePanel .line{margin-bottom:8px}
+#health,#txPanel{margin:0 0 14px}#health{font:600 13px monospace;gap:16px}#edit,#cancel,#txPanel a{margin-left:auto}#edit,#apply{background:#63ebcf;color:#09241f;font-weight:650}#warn,#error{color:#ffbf70}#txPanel h3{margin:0}#txPanel p{margin:9px 0 0;color:#a5bcd1}#txPanel .line{min-width:720px}
+#cfg{margin:auto;max-height:91vh;width:min(1040px,96vw);background:#101f2d;color:#e6f1fb;border:1px solid #466075;border-radius:14px;padding:22px}#cfg::backdrop{background:#00101ec4}#cfg p{font-size:13px;color:#bfd1df}#cfg h3{margin:20px 0 10px}#cfg h3 button{margin-left:12px;font-size:13px}
+#cfg .fields{display:grid;grid-template-columns:55px 1.1fr 1.5fr .65fr 1.2fr 44px;align-items:end;gap:9px;margin-bottom:9px}#cfg input,#cfg select{display:block;margin:5px 0 0;min-width:0;width:100%;height:36px;font:14px monospace;border:1px solid #536b79;background:#09141f;color:#eff9ff;border-radius:6px;padding:5px}#cfg input[type=checkbox]{width:21px;accent-color:#1aa886}#cfg label{font-size:12px;min-width:0}#cfg pre{background:#071725;padding:10px;overflow:auto}#cfg .actions{position:sticky;bottom:-22px;background:#101f2d;padding:14px 0;margin-top:9px;border-top:1px solid #354d61}
+#cfg .fields button{height:36px}#cfg #bridge .fields{grid-template-columns:55px 1fr 1.5fr .6fr 1.5fr}
+@media(max-width:700px){#cfg .fields,#cfg #bridge .fields{grid-template-columns:1fr 1fr;border-bottom:1px solid #354d61;padding-bottom:12px}#cfg{padding:12px}#health{gap:7px}#edit{margin:0}}
+@font-face{font-family:Text;src:url(text.woff2)}@font-face{font-family:Head;src:url(head.woff2);font-weight:bold}
+body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-serif}main{display:block;min-width:0}article,aside{background:white;border:1px solid #c3dde8;border-radius:8px}#list{display:flex;gap:10px;flex-wrap:wrap}#list .rx{max-width:290px}
+#editor{max-width:570px}th,#routes th,#cfg pre{background:#e5f1f5}td,th{border-color:#c3dde8}a,b,#status,#warn,#error{color:#a3195b!important}button,input,#cfg select,#cfg input{background:white;color:#17324a;border-color:#48647a}#edit,#save,#apply{background:#a3195b;color:#fff}small,label,#hint,th,#routePanel p,#routePanel summary,#txPanel p,#cfg p,#routeSummary,#routePanel pre{color:#48647a}.on,button:hover{background:#c3dde8;color:#17324a}strong,h3{font-family:Head,sans-serif}#health{font-size:13px}
+#rb{background:#e7f3f6;padding:10px;border-left:4px solid #a3195b}#cfg .fields{grid-template-columns:59px 1.2fr 1.5fr .75fr 1.3fr 40px}@media(max-width:650px){#cfg .fields,#cfg #bridge .fields{grid-template-columns:1fr 1fr!important}}
+</style>
+<header><strong><b>HP</b>Radar &nbsp; <small>Skyfeed R7 · Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header><div class="line" id="health"><span id="perf">Đang đo CPU và RAM</span><span id="flow"></span><span id="warn"></span><button id="edit">Cấu hình I/O</button></div>
+<dialog id="cfg"><form id="form">
+<div class="line"><strong>Cấu hình Skyfeed</strong><button type="button" id="cancel">Đóng</button></div>
+<h3>Đầu vào <button type="button" id="addI">+ Thêm nguồn</button></h3>
+<div id="inputs"></div><p>Cổng nội bộ chỉ nghe trên 127.0.0.1. Nhập 0 để tắt.</p>
+<h3>Chuyển tiếp TCP <button type="button" id="addO">+ Thêm đích</button></h3>
+<div id="outputs"></div>
+<p>Gửi theo giao thức của nguồn. Beast gửi khung Mode S đầy đủ. UUID bật bắt tay và ping kiểu readsb. ADSBExchange yêu cầu UUID. TCP không mã hóa.</p>
+<h3>AirNav Radar · RBFeeder</h3>
+<label>Chế độ <select id="airmode"><option value="1">AirNav native · Protobuf TCP</option><option value="0">Chỉ gửi Beast TCP tới máy khác</option></select></label>
+<div id="bridge"></div>
+<div id="airform"><div class="fields" style="grid-template-columns:2fr 1fr 1fr 1fr">
+<label>Sharing key<input id="airkey" type="password" autocomplete="off" maxlength="32"></label>
+<label>Vĩ độ<input id="airlat" type="text" inputmode="decimal"></label>
+<label>Kinh độ<input id="airlon" type="text" inputmode="decimal"></label>
+<label>Cao độ (m MSL)<input id="airalt" type="text" inputmode="numeric"></label></div>
+<p>Chọn một đầu vào Beast. Cần sharing key hiện có. Key lưu bằng DPAPI trên Windows và truyền tới AirNav qua TCP không mã hóa. Nhập dấu - khi tắt để xóa. Tọa độ và cao độ là ghi chú cục bộ, có thể bỏ trống cả ba ô.</p></div>
+<p id="airremote">Nhập IPv4 và cổng nhận Beast của máy đích. Cấu hình sharing key trên máy đó.</p><div class="line actions"><button id="apply">Lưu và áp dụng</button><span role="alert" id="error"></span></div>
+</form></dialog>
+
+<article id="routePanel">
+<div class="line"><h3 style="margin:0">Chẩn đoán đầu vào</h3><span id="routeSummary">Đang đọc</span><button id="copy" style="margin-left:auto">Sao chép chẩn đoán</button><a href="/routes.json" target="_blank" rel="noopener">JSON</a></div>
+<div id="routes"><table><thead><tr><th>Nguồn TCP<th>Kiểu<th>Trạng thái<th>Byte phiên<th>TX nội bộ<th>Khung<th>Giải mã<th>Lỗi CRC<th>Byte cuối<th>kbit/s<th>Kết nối lại<th>Sự kiện gần nhất</thead><tbody id="routeRows"></tbody></table></div>
+<p id="listeners"></p>
+<details><summary>16 byte đầu và cách đọc</summary><pre id="hex"></pre>
+<p>Số liệu theo phiên TCP hiện tại hoặc phiên cuối nếu đã ngắt. Tổng byte từ khi mở ứng dụng nằm trong JSON. Khung gồm Mode S Beast loại 2, 3 hoặc SBS MSG được nhận dạng. Giải mã gồm DF17 hợp lệ và SBS MSG có ICAO. Lỗi CRC chỉ tính DF17. Nếu phiên vừa nối chưa có byte, kiểm tra lại sau 30 giây. Khi đã nhận byte, trạng thái im lặng xuất hiện sau 10 giây không có dữ liệu mới.</p>
+<p>TX tính cả dữ liệu điều khiển. TX thành công ở máy gửi chưa xác nhận máy chủ đã ghi nhận dữ liệu. Sự kiện gần nhất vẫn được giữ sau khi nối lại thành công.</p></details></article>
+<article id="txPanel"><div class="line"><h3>Chuyển tiếp</h3><span id="outSummary"></span><a href="/telemetry.json" target="_blank" rel="noopener">Telemetry JSON</a></div>
+<table><thead><tr><th>Đích TCP<th>Nguồn<th>Giao thức<th>Trạng thái<th>RX (B)<th>TX (B)<th>Dữ liệu (B)<th>kbit/s<th>Hàng đợi (B)<th>TX cuối<th>Sự kiện</thead><tbody id="txRows"></tbody></table>
+<p id="rb"></p></article>
+<main><div id="map" hidden></div><aside><h3>Trạm thu</h3><div id="list"></div>
+<p id="hint">Chọn trạm, nhập tọa độ anten WGS84 hoặc chọn điểm trên bản đồ. Tọa độ lưu trong trình duyệt này. Đổi IP trong Cấu hình I/O.</p>
+<form id="editor"><label>Vĩ độ · Latitude<input id="lat" type="number" step="any" required min="-85.051128" max="85.051128"></label><label>Kinh độ · Longitude<input id="lon" type="number" step="any" required min="-180" max="180"></label>
+<div class="line"><button type="button" id="pick">Chọn điểm</button><button id="save">Lưu vị trí</button><button type="button" id="clear">Xóa</button></div></form>
+<p id="msg" role="status"></p></aside></main>
+<article><h3 id="count">Máy bay · 60 giây gần nhất</h3>
+<table><thead><tr><th>ICAO<th>Chuyến bay<th>Cao độ ft<th>Tốc độ kt<th>Hướng °<th>RSSI dBFS<th>Đã qua (s)<th>Vị trí</thead><tbody id="rows"></tbody></table></article>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),map=$('map'),hp=[20.8667,106.6833],rad=Math.PI/180;
+let rx=[{id:'192.0.2.1:30005',tag:'IN 1',protocol:'Beast',pos:null},{id:'192.0.2.2:30003',tag:'IN 2',protocol:'SBS',pos:null}];
+const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=85.051128&&Math.abs(p[1])<=180;
+const key=r=>'skyfeed.pos.'+r.id;
+for(const r of rx)try{let p=JSON.parse(localStorage.getItem(key(r)));if(valid(p))r.pos=p}catch{}
+let selected=rx[0],center=rx.find(r=>r.pos)?.pos||hp,z=10,planes=[],clients=[],picking=false,drag=null,draft=null;
+const hasPos=a=>valid([a.lat,a.lon])&&(a.seen_pos??a.seen)<=60;
+function marks(){}
+function draw(){}
+function cards(){
+ $('list').replaceChildren();
+ for(const r of rx){let b=document.createElement('button');b.className='rx'+(r===selected?' on':'');b.onclick=()=>select(r);
+ b.textContent=r.tag+' · '+r.id+' · '+r.protocol;
+ const found=clients.find(c=>String(c[1]).trim().replace(/\s+port\s+/,':')===r.id);
+ for(const t of [r.pos?r.pos.map(v=>v.toFixed(6)).join(', '):'Chưa đặt tọa độ',found?found[4]+' msg/s · '+found[2]+' kbit/s · '+found[3]+' s':r.id==='USB-RTL'||r.id==='IQ-replay'?'Nguồn cục bộ':'Chưa có dữ liệu kết nối']){let s=document.createElement('small');s.textContent=t;b.append(s)}
+ $('list').append(b)}
+}
+function mode(v){picking=v;map.classList.toggle('pick',v);$('pick').textContent=v?'Hủy chọn':'Chọn điểm';$('msg').textContent=v?'Chạm vào vị trí anten '+selected.tag:''}
+function select(r){selected=r;mode(false);draft=null;$('lat').value=r.pos?.[0]??'';$('lon').value=r.pos?.[1]??'';cards();marks()}
+$('pick').onclick=()=>{if(parent!==window&&parent.skyPick){mode(true);parent.skyPick()}else $('msg').textContent='Mở bản đồ chính hoặc nhập tọa độ bên dưới.'};
+function save(p){try{if(p)localStorage.setItem(key(selected),JSON.stringify(p));else localStorage.removeItem(key(selected))}catch{$('msg').textContent='Trình duyệt chặn lưu tọa độ';return}
+ selected.pos=p;select(selected);if(parent!==window)parent.skyRefresh?.();if(p){center=p;draw()}$('msg').textContent=p?'Đã lưu trạm '+selected.tag:'Đã xóa vị trí'}
+$('editor').onsubmit=e=>{e.preventDefault();let p=[$('lat').valueAsNumber,$('lon').valueAsNumber];if(valid(p))save(p)};
+$('clear').onclick=()=>{if(!selected.pos||confirm('Xóa vị trí '+selected.id+'?'))save(null)};
+window.putPosition=(lat,lon)=>{mode(false);$('lat').value=lat.toFixed(6);$('lon').value=lon.toFixed(6);$('msg').textContent='Bấm Lưu vị trí để xác nhận.'}
+function table(){
+ $('rows').replaceChildren();$('count').textContent=planes.length+' máy bay trong 60 giây · '+planes.filter(hasPos).length+' có vị trí';
+ for(const a of planes){const row=$('rows').insertRow();for(const k of ['hex','flight','alt_baro','gs','track','rssi','seen'])row.insertCell().textContent=a[k]??'—';row.insertCell().textContent=hasPos(a)?a.lat+', '+a.lon:'—';
+ if(hasPos(a)){row.dataset.pos=1;row.onclick=()=>{if(parent!==window)parent.skyFocus?.(a.hex,a.lat,a.lon)}}}marks()
+}
+let last,changed=0,nextClients=0,clientData;
+async function get(path){const res=await fetch(path,{signal:AbortSignal.timeout(4000)});if(!res.ok)throw Error();return res.json()}
+async function update(){
+ try{const d=await get('aircraft.json');
+ if(!Number.isFinite(d.now)||!Array.isArray(d.aircraft))throw Error();
+ if(d.now!==last){last=d.now;changed=Date.now()}
+ if(Date.now()-changed>6000)throw Error();
+ planes=d.aircraft.filter(a=>a.seen<=60).sort((a,b)=>a.seen-b.seen);
+ $('status').textContent='LAN · '+d.messages+' bản tin · '+d.decoded+' giải mã';$('status').style.color=d.decoded?'#087254':'#ac5107';
+ if(Date.now()>=nextClients){nextClients=Date.now()+2000;get('clients.json').then(c=>{clientData=c;refresh()}).catch(()=>{clientData=null;refresh()})}
+ }catch{planes=[];last=undefined;$('status').textContent='Mất dữ liệu hoặc dữ liệu cũ';$('status').style.color=''}
+ refresh();table();setTimeout(update,2000)}
+function refresh(){clients=clientData&&Math.abs(last-clientData.now)<22&&Array.isArray(clientData.clients)?clientData.clients:[];cards()}
+select(selected);new ResizeObserver(draw).observe(map);draw();
+const fmt=n=>n.toLocaleString('vi-VN'),age=n=>n<0?'—':(n/1000).toFixed(1)+' s';
+const phase={auth:'Đang xác thực',rejected:'Từ chối xác thực',off:'Đã tắt',connecting:'Đang nối',retry:'Chờ nối lại',dns:'Tra DNS',waiting:'Chờ dữ liệu',idle:'Im lặng',sending:'Đang gửi',paused:'Tạm dừng'};
+let historyRX=[],historyTX=[];
+function monitor(r){
+ let sum=(a,f)=>a.reduce((v,x)=>v+f(x),0),b=r.airnav;
+ let rxRate=sum(r.routes,x=>x.kbit_s),txRate=sum(r.outputs,x=>x.kbit_s)+b.kbit_s;
+ $('perf').textContent='CPU '+(r.cpu_pct_core<0?'—':r.cpu_pct_core.toFixed(2)+'%')+' · RAM '+(r.working_set_mib<0?'—':r.working_set_mib.toFixed(1)+' MiB')+' · '+Math.floor(r.uptime_s/60)+' min';
+ $('perf').title='CPU tính theo một lõi logic. RAM là Working Set của Skyfeed, không tính trình duyệt.';
+ $('flow').textContent='RX '+rxRate.toFixed(1)+' · TX '+txRate.toFixed(1)+' kbit/s · '+sum(r.routes,x=>x.msg_s).toFixed(0)+' msg/s';
+ const issues=r.routes.filter(x=>x.state!=='decoded').length+r.outputs.filter(x=>x.enabled&&x.state!=='sending').length+r.listeners.filter(x=>!x.listening).length+Number(b.enabled&&(!b.connected||b.last_tx_ms<0||b.last_tx_ms>10000));
+ $('warn').textContent=r.paused?'Tạm dừng':!r.routes.length?'Chưa bật đầu vào':issues?issues+' tuyến cần kiểm tra':'';
+ $('outSummary').textContent=r.outputs.filter(x=>x.state==='sending').length+' / '+r.outputs.filter(x=>x.enabled).length+' đích đang gửi';
+ $('txRows').replaceChildren();
+ for(const x of r.outputs){
+   const row=$('txRows').insertRow();
+   for(const v of [x.endpoint,'IN '+(x.source+1),x.protocol,phase[x.state],fmt(x.rx_bytes),fmt(x.tx_bytes),fmt(x.payload_bytes),x.kbit_s.toFixed(1),x.queue_bytes,age(x.last_tx_ms),x.last_event?x.last_event+' '+(x.last_error||''):'—'])row.insertCell().textContent=v;
+   row.cells[3].style.color=x.state==='sending'?'#087254':x.enabled?'#ac5107':'inherit'
+ }
+ $('rb').textContent=(b.managed?'AirNav native · ':'RBFeeder OUT · ' )+(!b.enabled?'Đã tắt':phase[b.state]+' · IN '+(b.source+1)+' → '+b.peer+':'+b.port+' · '+fmt(b.tx_bytes)+' B · '+b.kbit_s.toFixed(1)+' kbit/s · TX cuối '+age(b.last_tx_ms)+' · hàng đợi '+b.queue_bytes+' B · nối lại '+Math.max(0,b.connections-1)+(b.last_event?' · lần trước '+b.last_event+' '+b.last_error:'')+(b.managed?' · '+(b.authenticated?'AUTH_OK · '+b.reports_queued+' báo cáo vào hàng đợi · chưa xác nhận từng báo cáo':b.reply_status===5?'Key bị từ chối':b.reply_status===9?'Phiên bản bị từ chối':'Chưa xác thực'):' · AirNav chưa xác nhận'));
+ if(typeof liveStats==='function')liveStats(r,rxRate,txRate);
+}
+let config;
+function fieldRow(kind,v){
+ const isI=kind==='I',isB=kind==='B';
+ const row=document.createElement('div');row.className='fields';row.dataset.id=v.id??0;
+ function ctrl(key,name,val,type='text',options){
+  const label=document.createElement('label');label.textContent=name;
+  const el=document.createElement(options?'select':'input');el.name=key;
+  if(options)for(const [id,txt] of options)el.add(new Option(txt,id));
+  else el.type=type;
+  if(type==='checkbox')el.checked=!!val;
+  else{el.value=val??'';el.required=key!=='uuid'}
+  if(type==='number'){el.min=key==='relay'?0:1;el.max=65535}
+  if(type==='text'){el.maxLength=127;el.pattern='[A-Za-z0-9.\\x2d]+'}
+  label.append(el);row.append(label);return el
+ }
+ ctrl('on',isB?'Bật':(isI?'IN ':'OUT ')+(v.id+1),v.on,'checkbox');
+ if(isI)ctrl('mode','Giao thức',v.sbs,'',[[0,'Beast'],[1,'SBS']]);
+ else {const source=ctrl('mode','Nguồn',v.src,'',Array.from({length:8},(_,i)=>[i,'IN '+(i+1)]));source.title='Chọn số đầu vào bên trên'}
+ const host=ctrl('host',isB?'Đích RBFeeder':isI?'IPv4 trạm':'Tên miền hoặc IPv4',isB?v.peer:v.host);if(isB){host.required=false;host.placeholder='Địa chỉ máy nhận'}
+ ctrl('port','Cổng',v.port,'number');
+ if(isI)ctrl('arg','Cổng nội bộ',v.relay,'number');
+ else if(isB){row.style.gridTemplateColumns='50px 1fr 1.6fr 1fr'}
+ else{
+   let uuid=ctrl('uuid','UUID'+(v.hasUUID?' · đã lưu':''),'','password');uuid.maxLength=36;uuid.autocomplete='off';
+   uuid.placeholder=v.hasUUID?'Giữ cũ hoặc nhập - để xóa':'Tùy chọn';
+   row.dataset.kept=v.hasUUID?1:0;
+ }
+ if(!isB){let del=document.createElement('button');del.type='button';del.textContent='×';del.title='Xóa dòng';del.onclick=()=>row.remove();row.append(del)}
+ $(isI?'inputs':isB?'bridge':'outputs').append(row);
+}
+function addRow(kind){
+ const a=[...$(kind==='I'?'inputs':'outputs').children].map(x=>+x.dataset.id);
+ let id=0;while(a.includes(id))id++;
+ if(id>=8){$('error').textContent='Tối đa 8 tuyến mỗi chiều';return}
+ fieldRow(kind,{id,on:0,sbs:0,src:0,host:'',port:kind==='I'?30005:30004,relay:0})
+}
+$('addI').onclick=()=>addRow('I');$('addO').onclick=()=>addRow('O');
+function val(row,k){return row.querySelector('[name='+k+']')}
+function modeAir(){
+ const m=$('airmode').value==='1',row=$('bridge').firstChild;
+ $('airform').hidden=!m;$('airremote').hidden=m;
+ for(const k of ['host','port']){
+   const e=val(row,k);e.disabled=m;
+   if(m){e.dataset.prev=e.value;e.value=k==='host'?'rpiserver-ng.rb24.com':'33755'}
+   else if(e.dataset.prev!=null)e.value=e.dataset.prev;
+ }
+}
+$('airmode').onchange=modeAir;
+$('cancel').onclick=()=>$('cfg').close();
+$('edit').onclick=async()=>{
+ try{
+ config=await get('config.json');
+ for(const k of ['inputs','outputs','bridge'])$(k).replaceChildren();
+ for(const x of config.inputs)fieldRow('I',x);
+ for(const x of config.outputs)fieldRow('O',x);
+ const a=config.airnav;
+ fieldRow('B',a.managed?{...a,peer:'',port:32004}:a);
+ $('airmode').value=String(a.managed||(!a.peer&&!a.on?1:0));
+ $('airkey').value='';$('airkey').placeholder=a.hasKey?'Đã lưu · bỏ trống để giữ':'32 ký tự';
+ for(const k of ['lat','lon','alt'])$('air'+k).value=a[k]||'';
+ modeAir();$('error').textContent='';$('cfg').showModal()
+ }catch{alert('Không đọc được cấu hình. Mở lại HMI từ khay hệ thống.')}
+};
+function encode(){
+ let rows=[config.revision];
+ for(const [id,kind] of [['inputs','I'],['outputs','O'],['bridge','B']]){
+  for(const row of $(id).children){
+   const v=k=>val(row,k).value.trim(),arg=kind==='B'?'push':kind==='O'?v('uuid')||(row.dataset.kept==='1'?'*':'-'):v('arg');
+   if(/[\r\n,]/.test(arg+v('host')))throw Error('Ký tự không hợp lệ');
+   rows.push([kind,row.dataset.id,+val(row,'on').checked,v('mode'),v('host')||'-',v('port'),arg].join(','))
+  }
+ }
+ const fields=[$('airmode').value,$('airkey').value.trim()||(config.airnav.hasKey?'*':'-'),...['lat','lon','alt'].map(k=>$('air'+k).value.trim())];
+ if(fields.some(x=>/[\r\n,]/.test(x)))throw Error('Dùng dấu chấm thập phân');
+ rows.push('A,'+fields.join(','));
+ return rows.join('\n')
+}
+const errors={air:'Kiểm tra key, vĩ độ, kinh độ và cao độ nguyên của anten',key:'Sharing key cần 32 chữ hoặc số',ipv4:'Kiểm tra IPv4 và cổng đầu vào',syntax:'Kiểm tra tên máy và cổng',duplicate:'Trùng tuyến hoặc cổng cục bộ',uuid:'Cần UUID hợp lệ, đủ 36 ký tự',reenter:'Đích đã đổi. Nhập lại UUID hoặc nhập dấu - để xóa.',source:'Nguồn đã bị xóa. Chọn lại nguồn cho từng đích.',disabled:'Bật nguồn trước khi bật đầu ra',beast:'Chọn nguồn Beast đang hoạt động',loop:'Trùng cổng hoặc tạo vòng lặp',lan:'Nhập IPv4 LAN của máy RBFeeder',stale:'Cấu hình đã đổi. Đóng và mở lại.',save:'Không ghi được cấu hình vào đĩa'};
+$('form').onsubmit=async e=>{
+ e.preventDefault();$('apply').disabled=true;
+ try{
+  const body=encode();
+  const dest=[...$('outputs').children].filter(row=>val(row,'on').checked).map(row=>val(row,'host').value+':'+val(row,'port').value);
+  if(val($('bridge').firstChild,'on').checked)dest.push($('airmode').value==='1'?'AirNav Radar · sharing key và dữ liệu qua TCP không mã hóa':'RBFeeder '+val($('bridge').firstChild,'host').value+':'+val($('bridge').firstChild,'port').value);
+  if(dest.length&&!confirm('Áp dụng và chia sẻ dữ liệu với\n'+dest.join('\n')))return;
+  const res=await fetch('/apply',{method:'POST',headers:{'X-Skyfeed':'R3'},body});
+  const result=await res.json();if(!result.ok)throw Error(errors[result.error]||result.error);
+  location.reload()
+ }catch(err){$('error').textContent=err.message}finally{$('apply').disabled=false}
+};
+
+let prior=new Map(),sampleAt=0,report=null;
+const states={paused:'Tạm dừng',connecting:'Đang nối TCP',retry:'Chờ nối lại',waiting:'TCP nối · 0 byte',idle:'Im lặng ≥ 10 s',bytes_only:'Có byte · chưa có khung',frames_only:'Có khung · chưa giải mã',decoded:'Đã giải mã'};
+$('copy').onclick=async()=>{
+ if(!report)return;
+ try{await navigator.clipboard.writeText(JSON.stringify(report,null,2));$('copy').textContent='Đã sao chép'}
+ catch{$('copy').textContent='Mở JSON để sao chép'}
+ setTimeout(()=>$('copy').textContent='Sao chép chẩn đoán',2500)
+};
+async function pollRoutes(){
+ try{
+  const r=await get('routes.json'), now=performance.now(), elapsed=now-sampleAt, next=new Map();
+  report=r;monitor(r);
+  const live=r.routes.filter(x=>x.connected).length;
+  $('routeSummary').textContent=r.paused?'Đã tạm dừng':live+' / '+r.routes.length+' đã kết nối TCP';
+  $('listeners').textContent='Cổng nội bộ · '+(r.listeners.length?'127.0.0.1 · '+r.listeners.map(x=>x.protocol+' '+x.port+(x.listening?' ('+x.clients+' client)':' • lỗi mở cổng')).join(' · '):'Không có cổng đang mở');
+  $('routeRows').replaceChildren();
+  $('hex').textContent=r.routes.map(x=>x.endpoint+'   '+(x.first_hex||'Chưa nhận byte nào')).join('\n');
+  for(const x of r.routes){
+   const row=$('routeRows').insertRow(), old=prior.get(x.endpoint);
+   const rate=x.connected&&old!=null&&x.rx_bytes>=old&&elapsed>0?(8*(x.rx_bytes-old)/elapsed).toFixed(1):'—';
+   next.set(x.endpoint,x.rx_bytes);
+   const event=x.last_event==='eof'?'Đầu kia đóng':x.last_event?x.last_event+' '+(x.last_error||''):'—';
+   const state=states[x.state]+(x.state==='waiting'?' · '+x.connected_s+' s':'');
+   for(const v of ['IN '+(x.id+1)+' · '+x.endpoint,x.protocol,state,x.session_bytes,x.local_tx_bytes,x.frames,x.decoded,x.crc_errors,x.last_rx_ms<0?'—':(x.last_rx_ms/1000).toFixed(1)+' s',rate,Math.max(0,x.connections-1),event])row.insertCell().textContent=typeof v==='number'?v.toLocaleString('vi-VN'):v;
+   row.cells[2].style.color=x.state==='decoded'?'#087254':'var(--alert,#ffcb82)';
+  }
+  prior=next;sampleAt=now
+ }catch{
+  report=null;$('txRows').replaceChildren();$('perf').textContent='Mất kết nối';$('flow').textContent=$('rb').textContent=$('outSummary').textContent='';$('routeRows').replaceChildren();$('routeSummary').textContent='Mất dữ liệu';$('listeners').textContent='';$('hex').textContent='';prior.clear()
+ }
+ setTimeout(pollRoutes,2000)
+}
+async function init(){
+pollRoutes();
+try{
+const entries=await get('stations.json');
+if(Array.isArray(entries)){
+rx=entries;for(const r of rx){try{const pos=JSON.parse(localStorage.getItem(key(r)));if(valid(pos))r.pos=pos}catch{}}
+if(rx.length){center=rx.find(r=>r.pos)?.pos||hp;select(rx[0]);draw()}else{$('list').replaceChildren();$('editor').hidden=true;}
+}
+}catch{}
+update()
+}
+if(location.protocol==='file:'){$('status').textContent='Chế độ cục bộ · Cần HTTP để đọc readsb';$('routeSummary').textContent='Cần máy chủ'}else init();
+</script></html>
