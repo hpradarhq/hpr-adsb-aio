@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skyfeed R9.3 • Hải Phòng</title>
+<title>Skyfeed R9.4 • Hải Phòng</title>
 <style>
 *{box-sizing:border-box}body{background:#09141f;color:#e6f1fb;font:14px system-ui;margin:auto;max-width:1580px;padding:18px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin:0 0 16px}b{color:#63ebcf}strong{font-size:22px;letter-spacing:-1px}small,label{color:#a5bcd1}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:14px}aside,article,#map{border:1px solid #294155;border-radius:14px;background:#101f2d;overflow:hidden}aside,article{padding:16px}article{margin-top:14px;overflow:auto}h3{margin:0 0 12px}button,input{font:inherit;color:inherit;border:1px solid #354d61;background:#192f42;border-radius:8px;padding:8px;cursor:pointer}button:hover,.on{border-color:#52dbbd;color:#74eed3}.rx{display:block;text-align:left;width:100%;margin:7px 0;line-height:1.65}.rx small{display:block}input{width:100%;cursor:text;margin:4px 0 9px;background:#09141f;font-family:monospace}#save{background:#57e3c4;color:#072420;font-weight:650}#map{position:relative;min-height:450px;touch-action:none;cursor:grab;isolation:isolate;background:#172e40}#tiles,#marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;filter:saturate(.63)}.pin{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50%;font-size:12px;font-weight:bold;background:#073c40;color:#fff;border:2px solid #62ffdd;box-shadow:0 1px 6px #0006;min-width:34px;height:34px;padding:0}.plane{background:transparent;border:0;width:24px;height:24px;min-width:0;box-shadow:none;filter:drop-shadow(0 1px 2px #0009)}.plane svg{fill:#1851bc;stroke:white;stroke-width:1.3}.draft{background:#a04e0c;border-color:#ffd092}nav,footer,#note{position:absolute;z-index:3;left:10px;top:10px;gap:4px}nav button{background:#0c2033ee}footer,#note{top:auto;bottom:0;left:auto;right:0;font-size:11px;background:#071728e8;padding:5px 9px}#note{bottom:30px;left:10px;right:auto;border-radius:6px}#note:empty{display:none}a{color:#99e6ff}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:left;font:13px monospace}td,th{padding:10px;border-bottom:1px solid #23384b}th{color:#9ebad1;font-weight:400}tr[data-pos]{cursor:pointer}tr[data-pos]:hover{background:#193047}p{line-height:1.5}#status{color:#ffcb82}#hint{font-size:12px;color:#afc4d7}#map.pick{cursor:crosshair}#map.pick .pin{pointer-events:none}@media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:380px}body{padding:9px}}
 
@@ -21,8 +21,11 @@
 body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-serif}main{display:block;min-width:0}article,aside{background:white;border:1px solid #c3dde8;border-radius:8px}#list{display:flex;gap:10px;flex-wrap:wrap}#list .rx{max-width:290px}
 #editor{max-width:570px}th,#routes th,#cfg pre{background:#e5f1f5}td,th{border-color:#c3dde8}a,b,#status,#warn,#error{color:#a3195b!important}button,input,#cfg select,#cfg input{background:white;color:#17324a;border-color:#48647a}#edit,#save,#apply{background:#a3195b;color:#fff}small,label,#hint,th,#routePanel p,#routePanel summary,#txPanel p,#cfg p,#routeSummary,#routePanel pre{color:#48647a}.on,button:hover{background:#c3dde8;color:#17324a}strong,h3{font-family:Head,sans-serif}#health{font-size:13px}
 #rb{background:#e7f3f6;padding:10px;border-left:4px solid #a3195b}#cfg .fields{grid-template-columns:59px 1.2fr 1.5fr .75fr 1.3fr 40px}@media(max-width:650px){#cfg .fields,#cfg #bridge .fields{grid-template-columns:1fr 1fr!important}}
+#faActions{border-left:4px solid #b86b00;background:#fff6e3;padding:12px;margin-top:-6px}
+#faPrivate{font:14px monospace;overflow-wrap:anywhere;color:#522b00;margin:10px 0 4px}
+#faActions button[hidden]{display:none}
 </style>
-<header><strong><b>HP</b>Radar &nbsp; <small>Skyfeed R9.3 · Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header><div class="line" id="health"><span id="perf">Đang đo CPU và RAM</span><span id="flow"></span><span id="warn"></span><button id="edit">Cấu hình I/O</button></div>
+<header><strong><b>HP</b>Radar &nbsp; <small>Skyfeed R9.4 · Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header><div class="line" id="health"><span id="perf">Đang đo CPU và RAM</span><span id="flow"></span><span id="warn"></span><button id="edit">Cấu hình I/O</button></div>
 <dialog id="cfg"><form id="form">
 <div class="line"><strong>Cấu hình Skyfeed</strong><button type="button" id="cancel">Đóng</button></div>
 <h3>Đầu vào <button type="button" id="addI">+ Thêm nguồn</button></h3>
@@ -63,7 +66,13 @@ body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-ser
 <p>TX tính cả dữ liệu điều khiển. TX thành công ở máy gửi chưa xác nhận máy chủ đã ghi nhận dữ liệu. Sự kiện gần nhất vẫn được giữ sau khi nối lại thành công.</p></details></article>
 <article id="txPanel"><div class="line"><h3>Chuyển tiếp</h3><span id="outSummary"></span><a href="/telemetry.json" target="_blank" rel="noopener">Telemetry JSON</a></div>
 <table><thead><tr><th>Đích TCP<th>Nguồn<th>Giao thức<th>Trạng thái<th>RX (B)<th>TX (B)<th>Dữ liệu (B)<th>kbit/s<th>Hàng đợi (B)<th>TX cuối<th>Sự kiện</thead><tbody id="txRows"></tbody></table>
-<p id="rb"></p><p style="background:#e7f3f6;padding:10px;border-left:4px solid #007565" id="frstats"></p><p style="background:#e7f3f6;padding:10px;border-left:4px solid #007565" id="fastats"></p></article>
+<p id="rb"></p><p style="background:#e7f3f6;padding:10px;border-left:4px solid #007565" id="frstats"></p><p style="background:#e7f3f6;padding:10px;border-left:4px solid #007565" id="fastats"></p>
+<div id="faActions" hidden>
+ <div class="line"><button id="faShow" type="button" hidden>Xem lý do cục bộ</button>
+ <button type="button" id="faSwitch">Cấu hình PiAware Docker</button></div>
+ <div id="faBox" hidden><p id="faPrivate" role="status" dir="ltr"></p>
+ <small>Phản hồi máy chủ đã che một số thông tin. Chỉ xem tại máy này. Không chia sẻ ảnh chụp.</small></div>
+</div></article>
 <main><div id="map" hidden></div><aside><h3>Trạm thu</h3><div id="list"></div>
 <p id="hint">Chọn trạm, nhập tọa độ anten WGS84 hoặc chọn điểm trên bản đồ. Tọa độ lưu trong trình duyệt này. Đổi IP trong Cấu hình I/O.</p>
 <form id="editor"><label>Vĩ độ · Latitude<input id="lat" type="number" step="any" required min="-85.051128" max="85.051128"></label><label>Kinh độ · Longitude<input id="lon" type="number" step="any" required min="-180" max="180"></label>
@@ -127,7 +136,7 @@ function faHelp(){
   :'Thử nghiệm trên Windows 11. Chỉ gửi báo cáo DF17 sau khi xác thực. Nếu bị từ chối, xem thông tin đăng nhập ở bảng đầu ra.';
 }
 $('famode').onchange=faHelp;
-const faReasons={unspecified:'Không có lý do',other:'Lý do khác',duplicate_session:'Trùng phiên',mac:'Địa chỉ MAC',version:'Phiên bản',feeder_id:'Feeder ID',clock:'Đồng hồ',missing_field:'Thiếu trường',authorization:'Quyền truy cập',unsupported:'Chưa hỗ trợ'};
+const faReasons={unspecified:'Không có lý do',other:'Lý do khác',duplicate_session:'Trùng phiên',mac:'Địa chỉ MAC',version:'Phiên bản',feeder_id:'Feeder ID',clock:'Đồng hồ',missing_field:'Thiếu trường',authorization:'Quyền truy cập',unsupported:'Chưa hỗ trợ',format:'Định dạng thông điệp',client:'Phần mềm gửi',temporary:'Dịch vụ tạm thời gián đoạn'};
 const faId={absent:'Máy chủ không gửi ID',match:'ID khớp',different:'ID khác với cấu hình',invalid:'ID trả về sai định dạng'};
 function feedStats(x,label){
  const pa=x.protocol==='piaware_docker', managed=pa||x.protocol==='beast_out';
@@ -152,7 +161,47 @@ function feedStats(x,label){
  if(x.last_event)items.push(x.last_event+(x.last_error?' '+x.last_error:''));
  return items.join(' · ');
 }
+let faGeneration=0;
+function hideDetail(){
+ faGeneration++;
+ $('faPrivate').textContent='';
+ $('faBox').hidden=true;
+ $('faShow').textContent='Xem lý do cục bộ';
+}
+function faActions(x){
+ const rejected=x?.protocol==='adept_2.2'&&x.state==='rejected';
+ $('faActions').hidden=!rejected;
+ $('faShow').hidden=!rejected||!x.reason_available;
+ if($('faShow').hidden)hideDetail();
+}
+$('faShow').onclick=async()=>{
+ if(!$('faBox').hidden){hideDetail();return}
+ const generation=++faGeneration;
+ $('faShow').disabled=true;
+ try{
+  const res=await fetch('/flightaware/reason',{method:'POST',headers:{'X-Skyfeed':'R9.4'},cache:'no-store',signal:AbortSignal.timeout(3000)});
+  if(!res.ok)throw Error();
+  const msg=await res.text();
+  if(generation!==faGeneration)return;
+  $('faPrivate').textContent=msg;
+ }catch{
+  if(generation!==faGeneration)return;
+  $('faPrivate').textContent='Không còn phản hồi để xem.';
+ }finally{$('faShow').disabled=false}
+ $('faBox').hidden=false;
+ $('faShow').textContent='Ẩn lý do';
+ setTimeout(()=>{if(generation===faGeneration)hideDetail()},20000);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hideDetail()});
+$('faSwitch').onclick=async()=>{
+ hideDetail();
+ await $('edit').onclick();
+ if(!$('cfg').open)return;
+ $('famode').value='1';faHelp();
+ $('famode').focus();
+};
 function monitor(r){
+ faActions(r.flightaware);
  if(r.fr24)$('frstats').textContent=feedStats(r.fr24,'Flightradar24');
  if(r.flightaware)$('fastats').textContent=feedStats(r.flightaware,r.flightaware.protocol==='piaware_docker'?'FlightAware · PiAware Docker':'FlightAware · Native');
  let sum=(a,f)=>a.reduce((v,x)=>v+f(x),0),b=r.airnav;
@@ -223,6 +272,7 @@ function modeAir(){
 $('airmode').onchange=modeAir;
 $('cancel').onclick=()=>$('cfg').close();
 $('edit').onclick=async()=>{
+ hideDetail();
  try{
  config=await get('config.json');
  for(const k of ['inputs','outputs','bridge'])$(k).replaceChildren();
@@ -307,6 +357,7 @@ async function pollRoutes(){
   }
   prior=next;sampleAt=now
  }catch{
+  faActions(null);
   $('fastats').textContent='FlightAware · Mất kết nối HMI';
   $('frstats').textContent='Flightradar24 · Mất kết nối HMI';
   report=null;$('txRows').replaceChildren();$('perf').textContent='Mất kết nối';$('flow').textContent=$('rb').textContent=$('outSummary').textContent='';$('routeRows').replaceChildren();$('routeSummary').textContent='Mất dữ liệu';$('listeners').textContent='';$('hex').textContent='';prior.clear()

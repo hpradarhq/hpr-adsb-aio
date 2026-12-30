@@ -32,6 +32,12 @@ static int respond(Query*q){
      size=asset(!strcmp(path,"/")?"/index.html":path,&q->offset,&mime,&gz);
      if(size<0)size=json(body,path);
    }
+ }else if(allowed&&!strncmp(r,"POST /flightaware/reason ",sizeof("POST /flightaware/reason ")-1)
+          &&matches(header(r,"origin"),address)&&matches(header(r,"x-skyfeed"),"R9.4")
+          &&!header(r,"transfer-encoding")&&matches(header(r,"content-length"),"0")
+          &&end+4==r+q->used&&faDetailActive()){
+   mime="text/plain; charset=utf-8";
+   q->privateReply=1;size=sprintf(body,"%s",af.detail);
  }else if(allowed&&!strncmp(r,"POST /apply ",12)&&matches(header(r,"origin"),address)&&matches(header(r,"x-skyfeed"),"R3")&&!header(r,"transfer-encoding")){
    char*cl=header(r,"content-length"),str[6]={0};int i=0;
    if(cl)while(i<5&&cl[i]>='0'&&cl[i]<='9'){str[i]=cl[i];i++;}

@@ -11,7 +11,7 @@ class El{
  insertRow(){let r=new El();this.append(r);return r}
  insertCell(){let c=new El();this.cells.push(c);return c}
  replaceChildren(){this.children=[]}
- setAttribute(){} showModal(){this.open=true} remove(){} close(){}
+ focus(){} setAttribute(){} showModal(){this.open=true} remove(){} close(){}
 }
 let nodes={},posts=[],alerts=[];
 for (let [,id] of html.matchAll(/id="([^"]+)"/g)){assert(!nodes[id]);nodes[id]=new El()}
@@ -19,6 +19,10 @@ const document={getElementById:id=>nodes[id],createElement:()=>new El(),querySel
 let port=process.argv[2];
 let env={console,document,Option:El,Image:El,ResizeObserver:class{observe(){}},AbortSignal,localStorage:{getItem(){}},innerWidth:1200,alert:m=>alerts.push(m),setTimeout(){},performance,location:{protocol:'http:',reload(){posts.push('reloaded')}},confirm:()=>true,fetch:async(path,args)=>{
  const base='http://127.0.0.1:'+port;
+ if(path==='/flightaware/reason'){
+  assert.equal(args.method,'POST');assert.equal(args.headers['X-Skyfeed'],'R9.4');
+  return {ok:true,text:async()=>'<b>Local message</b>'}
+ }
  if(path==='/apply'){posts.push(args.body);args.headers.Origin=base}
  return fetch(base+'/'+path.replace(/^\//,''),args)
 }};
@@ -40,7 +44,13 @@ vm.runInNewContext(s,env);
  await nodes.edit.onclick();assert.equal(nodes.fakey.value,'');assert(nodes.faon.checked);
  if(nodes.fron){assert(nodes.fron.checked);assert.equal(nodes.frkey.value,'')}
  assert.equal(nodes.famode.value,'0');
- nodes.famode.value='1';nodes.famode.onchange();assert.match(nodes.fahelp.textContent,/32158/);
+ env.faActions({protocol:'adept_2.2',state:'rejected',reason_available:true});
+ assert(!nodes.faActions.hidden&&!nodes.faShow.hidden);
+ await nodes.faShow.onclick();assert.equal(nodes.faPrivate.textContent,'<b>Local message</b>');
+ assert(!nodes.faBox.hidden);env.faActions(null);assert(nodes.faBox.hidden&&nodes.faActions.hidden);
+ assert.equal(nodes.faPrivate.textContent,'');
+ await nodes.faSwitch.onclick();assert.equal(posts.length,6);
+ assert.equal(nodes.famode.value,'1');assert.match(nodes.fahelp.textContent,/32158/);
  await nodes.form.onsubmit({preventDefault(){}});assert.equal(posts[7],'reloaded',nodes.error.textContent);
  await nodes.edit.onclick();assert.equal(nodes.famode.value,'1');assert.equal(nodes.fakey.value,'');assert(nodes.fron.checked);
  const base={enabled:1,source:0,state:'rejected',kbit_s:0,tx_bytes:0,queue_bytes:0,overflows:0};

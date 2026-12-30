@@ -1,4 +1,4 @@
-# Skyfeed Tray R9.3 · Windows x64
+# Skyfeed Tray R9.4 · Windows x64
 
 Portable C app with a loopback dashboard, HPRadar Live map, Beast and SBS input, TCP forwarding, AirNav Protobuf and an experimental native FlightAware ADEPT 2.2 output. This is an independent implementation. It does not register new stations, enable MLAT, execute server commands or impersonate PiAware. The [checklist](docs/Skyfeed-R8-Checklist.html) records the original test plan.
 
@@ -10,11 +10,19 @@ Open the Skyfeed panel, edit I/O and select one Beast source per service. The Ai
 
 In /telemetry.json inspect flightaware.state, tls, authenticated, reports_queued, tx_bytes and last_event. Errors may include Windows SSPI status values. AUTH is not proof of data acceptance. Check the station timestamp on the provider account. Only selected DF17 fields are sent, at most once per aircraft per five seconds. Position integrity fields are unknown. Full faup1090 parity, rate negotiation and health reporting are outside this build.
 
-## R9.3 FlightAware modes
+## R9.4 FlightAware login
+
+In native mode the configured ID is sent as `config <UUID>` in the ADEPT login field. The HMI takes only the UUID. [PiAware v10.2 login.tcl](https://github.com/flightaware/piaware/blob/fb4c1aac219b9c83b0a8785ac52376e57421feab/programs/piaware/login.tcl#L79-L82) uses [the source and ID pair](https://github.com/flightaware/piaware/blob/fb4c1aac219b9c83b0a8785ac52376e57421feab/programs/piaware/login.tcl#L141-L144). `id_format=config_uuid` identifies the selected wire format. `id_check=absent` describes a missing **response** field. Neither says whether a station is authorized. The native client retains its own program name, sends no PC MAC and makes no automatic second attempt after a refusal. The observed R9.3 refusal cannot be attributed to one specific field from telemetry alone.
+
+For 120 seconds after an explicit refusal containing a reason, the console can request a filtered excerpt using the local button. The response is limited to 511 bytes. The console hides it after 20 seconds, when the page is hidden or on loss of telemetry. The excerpt is excluded from telemetry JSON and the standard copy action. Filtering masks tokens with numbers, addresses and long strings, but names or other private words may remain. Keep the excerpt private. The endpoint checks the loopback Host, Origin, POST and custom header. A local process can supply these values. Use a trusted PC. The adjacent Docker action opens the existing settings dialog and requires user approval to save and share the ID.
+
+For a reference check set `PIAWARE_LOGIN_TCL` to a local copy of the linked upstream file before running `bash verify.sh`. The Tcl test uses a synthetic configured ID and stubbed machine metadata. The TLS loopback harness checks the exact outbound value. Production service acceptance remains untested.
+
+## FlightAware modes
 
 Existing profiles keep native mode. The FlightAware row accepts `F,on,source,uuid,mode`. Mode 0 selects native, 1 selects PiAware Docker. An omitted mode retains the current setting. Use an existing Feeder ID and stop any other client using it. No automatic fallback occurs on rejection.
 
-* Native telemetry exposes allow-listed `login_status`, `id_check` and `reason_class`. The last field groups server text by keyword and may be ambiguous. Raw text and identifiers stay out of the HMI. A server refusal produces `login_rejected`. A successful response with a different or malformed ID stops the session with `feeder_id_mismatch` or `feeder_id_invalid`. Hex case alone does not change a UUID. No report leaves before authentication.
+* Native telemetry exposes allow-listed `login_status`, `id_check` and `reason_class`. The last field groups server text by keyword and may be ambiguous. The complete reply stays out of telemetry. A server refusal produces `login_rejected`. A successful response with a different or malformed ID stops the session with `feeder_id_mismatch` or `feeder_id_invalid`. Hex case alone does not change a UUID. No report leaves before authentication.
 * PiAware Docker uses [SDR Enthusiasts docker-piaware](https://github.com/sdr-enthusiasts/docker-piaware) and a Python relay in project `skyfeed-piaware-r9`. Skyfeed sends only the selected Beast source to 127.0.0.1 port 32158. PiAware connects to port 32005 inside the shared container network namespace. MLAT and UAT are disabled. The image runs its own client and sends its own station metadata. Users with Docker access can inspect FEEDER_ID. No key in CLI arguments. No host mounts. Container resource usage is additional to tray working set.
 * For `protocol=piaware_docker`, `sending` and `relay_ack_ms` describe local forwarding only. Authentication is unknown and cloud delivery requires an account check. Stop requests are independent of FR24. During a mode change Skyfeed waits for a successful Compose shutdown before starting native. Pause disconnects the data stream and leaves the managed clients running. After a crash, interrupted pull or shutdown error, check both projects in Docker Desktop before restarting or rolling back. Earlier releases ignore the Docker selection and use native FlightAware.
 

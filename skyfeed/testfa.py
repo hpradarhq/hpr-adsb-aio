@@ -1,6 +1,11 @@
 from testbase import *
-import os,tempfile,ssl,struct
+import os,tempfile,ssl,struct,urllib.error
 uuid='12345678-1234-4567-89ab-0123456789ab'
+configured=('config '+uuid).encode()
+if os.getenv('PIAWARE_LOGIN_TCL'):
+    reference=subprocess.check_output(['tclsh','compare-login.tcl',os.environ['PIAWARE_LOGIN_TCL']]).rstrip()
+    assert configured==reference
+    print('PASS PiAware gather_login_info configured feeder_id reference')
 def pkt(m):return b'\x1a3'+bytes.fromhex('011a1a0304050690'+m)
 def trial(mode):
     with ExitStack() as ctx:
@@ -19,6 +24,17 @@ def trial(mode):
             raw=urllib.request.urlopen(url+'/'+name+'.json',timeout=3).read()
             assert uuid.encode() not in raw.lower() and b'private-string' not in raw
             return json.loads(raw)['flightaware']
+        def detail(allowed,origin=url,marker='R9.4',method='POST'):
+            req=urllib.request.Request(url+'/flightaware/reason',headers={'Origin':origin,'X-Skyfeed':marker},method=method)
+            try:
+                with urllib.request.urlopen(req,timeout=2) as response:
+                    assert allowed and response.headers['Cache-Control']=='no-store'
+                    assert response.headers.get_content_type()=='text/plain'
+                    value=response.read()
+                    assert uuid.encode() not in value.lower() and len(value)<512
+                    return value
+            except urllib.error.HTTPError as ex:
+                assert not allowed and ex.code==404
         def apply(body):
             req=urllib.request.Request(url+'/apply',body.encode(),{'Origin':url,'X-Skyfeed':'R3'})
             return json.load(urllib.request.urlopen(req))
@@ -42,7 +58,11 @@ def trial(mode):
             assert conn.version()=='TLSv1.3'
             reader=ctx.enter_context(conn.makefile('rb'))
             login=reader.readline()
-            assert uuid.encode() in login and b'type\tlogin' in login
+            fields=login.rstrip(b'\n').split(b'\t')
+            assert fields[::2].count(b'feeder_id')==1 and fields[fields.index(b'feeder_id')+1]==configured
+            assert b'type\tlogin' in login and b'piaware_version' not in login
+            assert get()['id_format']=='config_uuid' and not get()['reason_available']
+            detail(False)
             assert get('config')['hasKey']
             assert get()['state']=='auth' and get()['server_cert_verified']
             assert conn.getpeercert() is None
@@ -52,6 +72,7 @@ def trial(mode):
             cases={
                 'reject':('fail','', 'login_rejected','absent','unspecified'),
                 'collision':('error','\treason\tAlready connected private-string '+uuid,'login_rejected','absent','duplicate_session'),
+                'private':('error','\treason\tBad login. private-string '+uuid+' 127.0.0.1 user@example.org <script>','login_rejected','absent','other'),
                 'unknown':('private-string','\treason\tprivate-string','login_rejected','absent','other'),
                 'mismatch':('ok','\tfeeder_id\t'+uuid[:-1]+'c','feeder_id_mismatch','different',''),
                 'invalid':('ok','\tfeeder_id\tbad','feeder_id_invalid','invalid',''),
@@ -63,6 +84,15 @@ def trial(mode):
                 assert r['state']=='rejected' and r['last_event']==event and r['server_cert_verified'],r
                 assert r['login_status']==('other' if mode=='unknown' else status) and r['id_check']==identity and r['reason_class']==reason,r
                 assert not r['authenticated'] and not r['reports_queued'] and not r['tx_bytes'] and not r['tls']
+                assert r['reason_available']==(mode in ('private','collision','unknown'))
+                if mode=='private':
+                    detail(False,origin='http://example.invalid')
+                    detail(False,marker='wrong')
+                    detail(False,method='GET')
+                    assert detail(True)==b'Bad login. private-string [hidden] [hidden] [hidden] [hidden]'
+                    assert apply('2'+body[1:].replace('F,1,0','F,0,0').replace(uuid,'*'))['ok']
+                    detail(False)
+                elif not r['reason_available']:detail(False)
                 return
             conn.sendall(b'type\tlogin_res');time.sleep(.08)
             conn.sendall(b'ponse\tstatus\tok\tfeeder_id\t'+(uuid.upper() if mode=='optional' else uuid).encode()+b'\ntype\talive\tclock\t1700000000\n')
@@ -86,5 +116,5 @@ def trial(mode):
             assert apply('3'+body[1:].replace('F,1,0','F,0,0').replace(uuid,'-'))['ok']
             assert not get('config')['hasKey'] and get()['state']=='off'
         finally:p.terminate();p.wait()
-for mode in ['badcert','untrusted','required','optional','reject','collision','unknown','invalid','mismatch','success']:
+for mode in ['badcert','untrusted','required','optional','reject','collision','private','unknown','invalid','mismatch','success']:
     trial(mode);print('PASS FlightAware TLS loopback',mode)

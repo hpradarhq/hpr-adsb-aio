@@ -28,7 +28,7 @@ static int enabled;
 
 static volatile int paused,resetRequest,connected,active,finished;
 typedef struct{S fd;int type,pending;char queue[QUEUE];} Consumer;
-typedef struct{S fd;u64 since;int length,sent,used,offset,headerSize;char request[8192],data[HTTP_SIZE];} Query;
+typedef struct{S fd;u64 since;int length,sent,used,offset,headerSize,privateReply;char request[8192],data[HTTP_SIZE];} Query;
 static Consumer consumers[NC];
 static Query queries[8];
 static char transfer[16384];
@@ -168,7 +168,7 @@ static int json(char*d,const char*path){
  int station=!strcmp(path,"/stations.json"),client=!strcmp(path,"/clients.json");
  if(!strcmp(path,"/config.json"))return configJSON(d);
  if(!station&&!client&&strcmp(path,"/routes.json")&&strcmp(path,"/telemetry.json"))return -1;
- int n=station?sprintf(d,"["):client?sprintf(d,"{\"now\":%.3f,\"clients\":[",ts):sprintf(d,"{\"build\":\"R9.3\",\"routes\":[");
+ int n=station?sprintf(d,"["):client?sprintf(d,"{\"now\":%.3f,\"clients\":[",ts):sprintf(d,"{\"build\":\"R9.4\",\"routes\":[");
  int emitted=0;
  for(int i=0;i<N;i++){
   Source*r=in+i;
@@ -203,9 +203,16 @@ static int json(char*d,const char*path){
  return n;
 }
 #include "web.h"
+static void finishQuery(Query*q){
+ if(q->privateReply){
+   memset(q->data,0,1024);
+   q->privateReply=0;
+ }
+ closefd(&q->fd);
+}
 static void webquery(Query*q){
  if(q->fd==BAD)return;
- if(now-q->since>(q->length?30000:5000)){closefd(&q->fd);return;}
+ if(now-q->since>(q->length?30000:5000)){finishQuery(q);return;}
  if(!q->length){
    if(!respond(q))return;
  }
@@ -215,7 +222,7 @@ static void webquery(Query*q){
  else {src=q->data+q->sent;if(q->offset>=0)left=q->headerSize-q->sent;}
  int k=send(q->fd,src,left>262144?262144:left,0);
  if(k>0)q->sent+=k;
- if(q->sent==q->length||k==0||(k<0&&!again()))closefd(&q->fd);
+ if(q->sent==q->length||k==0||(k<0&&!again()))finishQuery(q);
 }
 static int setup(void){
  started=now=ticks();

@@ -6,7 +6,8 @@ static struct {
  Plane planes[MAXAC];u64 last[MAXAC],until,scan,reply;
  int login,auth,blocked,used,miss,certRequested,verified;unsigned reports;
  const char *status,*reason,*identity,*blockedEvent;
- char line[8192];
+ char line[8192],detail[512];
+ u64 detailUntil;
 } af;
 static int readFA(const char*,int);
 #include "secure.h"
@@ -59,22 +60,58 @@ static int reportFA(Plane*p,u64 prev,char*out){
  int z=armorFA(out,b,n);
  memcpy(out+z,"\t_v\t9E\n",7);return z+7;
 }
-// Keep only short categories. Server text can contain IDs, addresses and account details.
+// PiAware programs/piaware/login.tcl encodes an explicitly configured
+// feeder ID as a two-element Tcl list. uuidOK restricts the value to safe ASCII.
+static int loginFA(char*b){
+ return sprintf(b,"adsbprogram\tSkyfeed\tclock\t%u\tcompression_version\t2.2\tconnected_host\tpiaware.flightaware.com\tfeeder_id\tconfig %s\ttransprogram\tSkyfeed\ttype\tlogin\n",(unsigned)utc(),cfg.fa.key);
+}
+// Local display only. Mask tokens with digits, addresses, opaque IDs or markup.
+// Process a whole token before truncation, so an ID cannot be split at the limit.
+static void faDetail(const char*s){
+ if(!s)return;
+ int n=0;
+ while(*s){
+   while(*s&&(u8)*s<=32)s++;
+   if(!*s)break;
+   const char*start=s;
+   int hide=0;
+   while((u8)*s>32){
+     int c=*s++|32;
+     if((u8)*s<=32&&(s[-1]=='.'||s[-1]==':'||s[-1]==','||s[-1]=='!'||s[-1]=='?'))continue;
+     if(!(c>='a'&&c<='z')&&s[-1]!='_'&&s[-1]!='-'&&s[-1]!=39)hide=1;
+   }
+   int len=(int)(s-start);
+   if(hide||len>24){start="[hidden]";len=8;}
+   if(n+len+5>=(int)sizeof af.detail){memcpy(af.detail+n," ...",4);n+=4;break;}
+   if(n)af.detail[n++]=' ';
+   memcpy(af.detail+n,start,len);n+=len;
+ }
+ af.detail[n]=0;
+ if(n)af.detailUntil=now+120000;
+}
+static int faDetailActive(void){
+ return af.blocked&&af.detailUntil>now&&!paused&&cfg.fa.on&&!cfg.fa.docker;
+}
+// Only categories are exposed through telemetry.
 static const char*faReason(char*s){
  if(!s||!*s)return "unspecified";
  for(char*p=s;*p;p++)if(*p>='A'&&*p<='Z')*p+=32;
  if(strstr(s,"already connected")||strstr(s,"already in use")||strstr(s,"duplicate")||strstr(s,"concurrent"))return "duplicate_session";
- if(strstr(s,"mac address")||strstr(s,"macaddress")||strstr(s,"mac_address")||strstr(s," mac ")||!strcmp(s,"mac"))return "mac";
+ if(!strncmp(s,"mac ",4)||strstr(s," mac:")||strstr(s,"mac address")||strstr(s,"macaddress")||strstr(s,"mac_address")||strstr(s," mac ")||!strcmp(s,"mac"))return "mac";
  if(strstr(s,"version")||strstr(s,"upgrade"))return "version";
  if(strstr(s,"feeder")||strstr(s,"uuid")||strstr(s,"site id"))return "feeder_id";
  if(strstr(s,"clock")||strstr(s,"time skew"))return "clock";
  if(strstr(s,"missing")||strstr(s,"required"))return "missing_field";
  if(strstr(s,"not authorized")||strstr(s,"unauthorized")||strstr(s,"denied"))return "authorization";
- if(strstr(s,"unsupported"))return "unsupported";
+ if(strstr(s,"unsupported")||strstr(s,"not supported"))return "unsupported";
+ if(strstr(s,"malformed")||strstr(s,"bad format")||strstr(s,"parse error")||strstr(s,"invalid login"))return "format";
+ if(strstr(s,"client")||strstr(s,"piaware"))return "client";
+ if(strstr(s,"temporarily unavailable")||strstr(s,"try again later"))return "temporary";
  return "other";
 }
 static const char*faIdentity(char*id){
  if(!id)return "absent";
+ if(!strncmp(id,"config ",7))id+=7;
  if(!uuidOK(id))return "invalid";
  for(int i=0;i<36;i++)if((id[i]|32)!=(cfg.fa.key[i]|32))return "different";
  return "match";
@@ -92,7 +129,7 @@ static int responseFA(char*l){
    af.status=!strcmp(status,"ok")?"ok":!strcmp(status,"fail")?"fail":!strcmp(status,"error")?"error":!strcmp(status,"denied")?"denied":"other";
    af.identity=faIdentity(id);
    if(strcmp(status,"ok")){
-     af.reason=faReason(reason);af.blockedEvent="login_rejected";
+     faDetail(reason);af.reason=faReason(reason);af.blockedEvent="login_rejected";
    }else if(id&&strcmp(af.identity,"match")){
      af.blockedEvent=!strcmp(af.identity,"invalid")?"feeder_id_invalid":"feeder_id_mismatch";
    }
@@ -118,12 +155,17 @@ static int readFA(const char*b,int n){
    if(b[i]==10){
      if(af.used&&af.line[af.used-1]==13)af.used--;
      af.line[af.used]=0;af.used=0;
-     if(!responseFA(af.line))return 0;
+     int ok=responseFA(af.line);
+     memset(af.line,0,sizeof af.line);
+     if(!ok)return 0;
    }else af.line[af.used++]=b[i];
  }
  return 1;
 }
 static void faPump(void){
+ if(af.detailUntil&&now>=af.detailUntil){
+   memset(af.detail,0,sizeof af.detail);af.detailUntil=0;
+ }
  if(!cfg.fa.on||cfg.fa.docker||paused||af.blocked)return;
  if(!fa.state){
    if(tls.ready||af.login)tlsFree();
@@ -158,8 +200,10 @@ static void faPump(void){
  if(tlsInput(transfer,n)<0){faError(af.blocked?af.blockedEvent:tls.ready?"protocol":"tls_verify",fa.error);return;}
  if(tls.ready&&af.verified&&!af.login){
    char b[400];
-   int len=sprintf(b,"adsbprogram\tSkyfeed\tclock\t%u\tcompression_version\t2.2\tconnected_host\tpiaware.flightaware.com\tfeeder_id\t%s\ttransprogram\tSkyfeed\ttype\tlogin\n",(unsigned)utc(),cfg.fa.key);
-   if(tlsWrite(b,len)<0){faError("login_write",fa.error);return;}
+   int len=loginFA(b);
+   int sent=tlsWrite(b,len);
+   memset(b,0,sizeof b);
+   if(sent<0){faError("login_write",fa.error);return;}
    af.login=1;af.until=now+15000;
  }
  if(af.auth&&af.verified&&tls.ready&&now-af.scan>=1000){
@@ -200,5 +244,5 @@ static const char*faDiagnostic(int code){
 }
 static int faJSON(char*d){
  const char*s=!cfg.fa.on?"off":paused?"paused":af.blocked?"rejected":fa.state==1?"connecting":fa.state!=2?(__atomic_load_n(&faDNS.busy,__ATOMIC_ACQUIRE)==1?"dns":"retry"):!tls.ready?"tls":!af.auth?"auth":!fa.session?"waiting":now-fa.lastByte>15000?"idle":"sending";
- return sprintf(d,",\"flightaware\":{\"login_status\":\"%s\",\"reason_class\":\"%s\",\"id_check\":\"%s\",\"trust\":\"piaware_root\",\"client_cert_requested\":%s,\"server_cert_verified\":%s,\"tls_detail\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",af.status?af.status:"",af.reason?af.reason:"",af.identity?af.identity:"",af.certRequested?"true":"false",af.verified?"true":"false",!strcmp(fa.stage,"tls_verify")?faDiagnostic(fa.error):"",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
+ return sprintf(d,",\"flightaware\":{\"id_format\":\"config_uuid\",\"reason_available\":%s,\"login_status\":\"%s\",\"reason_class\":\"%s\",\"id_check\":\"%s\",\"trust\":\"piaware_root\",\"client_cert_requested\":%s,\"server_cert_verified\":%s,\"tls_detail\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",faDetailActive()?"true":"false",af.status?af.status:"",af.reason?af.reason:"",af.identity?af.identity:"",af.certRequested?"true":"false",af.verified?"true":"false",!strcmp(fa.stage,"tls_verify")?faDiagnostic(fa.error):"",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
 }
