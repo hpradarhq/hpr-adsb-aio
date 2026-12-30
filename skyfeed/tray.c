@@ -8,7 +8,7 @@ static double utc(void){u64 v;GetSystemTimeAsFileTime(&v);return (double)(v-1164
 #include "network.h"
 static u8 wsa[1024];
 static u16 url[128],ini[32768];
-static W volatile title=u"Skyfeed Tray R9.1";
+static W volatile title=u"Skyfeed Tray R9.2";
 static const u16 winclass[]=u"HPRadar.Skyfeed.Test64";
 static NID ni;
 static u32 taskbar;
@@ -21,8 +21,8 @@ static void openUI(void){
 }
 static void tip(void){
  char buf[128];
- if(paused)sprintf(buf,"Skyfeed R9.1 | Paused | localhost:%d",httpPort);
- else sprintf(buf,"Skyfeed R9.1 | %d/%d LAN | %d aircraft | localhost:%d",connected,enabled,active,httpPort);
+ if(paused)sprintf(buf,"Skyfeed R9.2 | Paused | localhost:%d",httpPort);
+ else sprintf(buf,"Skyfeed R9.2 | %d/%d LAN | %d aircraft | localhost:%d",connected,enabled,active,httpPort);
  wide(ni.tip,buf,128);
  if(added&&!Shell_NotifyIconW(1,&ni))added=0;
  if(!added)added=Shell_NotifyIconW(0,&ni);
@@ -35,6 +35,7 @@ static void menu(H h){
  AppendMenuW(m,0,3,u"Kết nối lại");
  int startup=autoRun(-1);
  AppendMenuW(m,startup==1?8:0,6,startup==2?u"Đăng nhập · Gỡ liên kết cũ":u"Chạy khi đăng nhập Windows");
+ AppendMenuW(m,0,7,u"FR24 · Mở Docker Desktop");
  AppendMenuW(m,0,4,u"Thông tin");
  AppendMenuW(m,0x800,0,NULL);
  AppendMenuW(m,0,5,u"Thoát Skyfeed");
@@ -42,9 +43,13 @@ static void menu(H h){
  int cmd=TrackPopupMenu(m,0x102,pt.x,pt.y,0,h,NULL);
  DestroyMenu(m);PostMessageW(h,0,0,0);
  if(cmd==1)openUI();
+ if(cmd==7){
+   if((I)ShellExecuteW(h,u"open",u"C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",NULL,NULL,1)<=32)
+     MessageBoxW(h,u"Không mở được Docker Desktop tại đường dẫn mặc định. Mở Docker Desktop từ Start và chọn Linux containers.",title,0x30);
+ }
  if(cmd==2||cmd==3){paused=cmd==3?0:!paused;resetRequest=1;tip();}
  if(cmd==6&&autoRun(startup==1||startup==2?0:1)<0)MessageBoxW(h,u"Không thể cập nhật mục khởi động. Kiểm tra quyền và độ dài đường dẫn.",title,0x10);
- if(cmd==4)MessageBoxW(h,u"Skyfeed Tray R9.1 · Windows x64\n\nĐọc Beast và SBS trong LAN. Xem địa chỉ và cổng chuyển tiếp trong dashboard. Bật từng đầu ra trong Cấu hình. RBFeeder cần cài riêng.\n\nNhấp đúp biểu tượng để mở lại dashboard.",title,0x40);
+ if(cmd==4)MessageBoxW(h,u"Skyfeed Tray R9.2 · Windows x64\n\nĐọc Beast và SBS trong LAN. Xem địa chỉ và cổng chuyển tiếp trong dashboard. Bật từng đầu ra trong Cấu hình. AirNav và FlightAware chạy trong EXE. FR24 cần Docker Desktop.\n\nNhấp đúp biểu tượng để mở lại dashboard.",title,0x40);
  if(cmd==5)DestroyWindow(h);
 }
 static I proc(H h,u32 msg,S wp,I lp){
@@ -83,7 +88,7 @@ static int setting(W field,W def,char *dst){
 void start(void){
  H prev=FindWindowW(winclass,NULL);
  if(prev){PostMessageW(prev,0x8002,0,0);
-    MessageBoxW(NULL,u"Skyfeed đang chạy. Nếu dashboard chưa hiện R9.1, nhấp phải biểu tượng cũ, chọn Thoát Skyfeed rồi mở lại bản R9.1.",title,0x40);ExitProcess(0);}
+    MessageBoxW(NULL,u"Skyfeed đang chạy. Nếu dashboard chưa hiện R9.2, nhấp phải biểu tượng cũ, chọn Thoát Skyfeed rồi mở lại bản R9.2.",title,0x40);ExitProcess(0);}
  if(WSAStartup(0x202,wsa))error(u"Không khởi động được Winsock.");
  u32 n=GetModuleFileNameW(NULL,ini,32768);
  if(!n||n>32750)error(u"Đường dẫn quá dài.");

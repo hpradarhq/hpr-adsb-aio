@@ -167,7 +167,7 @@ static int json(char*d,const char*path){
  int station=!strcmp(path,"/stations.json"),client=!strcmp(path,"/clients.json");
  if(!strcmp(path,"/config.json"))return configJSON(d);
  if(!station&&!client&&strcmp(path,"/routes.json")&&strcmp(path,"/telemetry.json"))return -1;
- int n=station?sprintf(d,"["):client?sprintf(d,"{\"now\":%.3f,\"clients\":[",ts):sprintf(d,"{\"build\":\"R9.1\",\"routes\":[");
+ int n=station?sprintf(d,"["):client?sprintf(d,"{\"now\":%.3f,\"clients\":[",ts):sprintf(d,"{\"build\":\"R9.2\",\"routes\":[");
  int emitted=0;
  for(int i=0;i<N;i++){
   Source*r=in+i;

@@ -20,7 +20,7 @@ call('gcc','-c','-Wall','-Werror','-mabi=ms','-mno-red-zone','-maccumulate-outgo
 call('as','--64','out/assets.s','-o','out/assets.o')
 libs={
  'secur32':'AcquireCredentialsHandleW FreeCredentialsHandle InitializeSecurityContextW DeleteSecurityContext QueryContextAttributesW EncryptMessage DecryptMessage FreeContextBuffer',
- 'kernel32':'PeekNamedPipe SetHandleInformation CreateProcessW CreatePipe GetExitCodeProcess WaitForSingleObject GetCurrentProcess GetProcessTimes K32GetProcessMemoryInfo GetEnvironmentVariableW GetLastError LocalFree CreateFileW ReadFile WriteFile FlushFileBuffers MoveFileExW DeleteFileW CloseHandle CreateThread ExitProcess GetModuleFileNameW GetModuleHandleW GetPrivateProfileStringW GetSystemTimeAsFileTime GetTickCount64 Sleep',
+ 'kernel32':'WaitNamedPipeW PeekNamedPipe SetHandleInformation CreateProcessW CreatePipe GetExitCodeProcess WaitForSingleObject GetCurrentProcess GetProcessTimes K32GetProcessMemoryInfo GetEnvironmentVariableW GetLastError LocalFree CreateFileW ReadFile WriteFile FlushFileBuffers MoveFileExW DeleteFileW CloseHandle CreateThread ExitProcess GetModuleFileNameW GetModuleHandleW GetPrivateProfileStringW GetSystemTimeAsFileTime GetTickCount64 Sleep',
  'user32':'AppendMenuW CreatePopupMenu CreateWindowExW DefWindowProcW DestroyMenu DestroyWindow DispatchMessageW FindWindowW GetCursorPos GetMessageW LoadIconW MessageBoxW PostMessageW PostQuitMessage RegisterClassW RegisterWindowMessageW SetForegroundWindow SetTimer TrackPopupMenu TranslateMessage',
  'shell32':'ShellExecuteW Shell_NotifyIconW',
  'advapi32':'RegOpenKeyExW RegQueryValueExW RegSetValueExW RegDeleteValueW RegCloseKey',

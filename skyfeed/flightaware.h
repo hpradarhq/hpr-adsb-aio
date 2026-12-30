@@ -4,7 +4,7 @@ static Source fa={.fd=BAD,.output=1,.port=1200};
 static Resolver faDNS;
 static struct {
  Plane planes[MAXAC];u64 last[MAXAC],until,scan,reply;
- int login,auth,blocked,used,miss;unsigned reports;
+ int login,auth,blocked,used,miss,certRequested,verified;unsigned reports;
  char line[8192];
 } af;
 static int readFA(const char*,int);
@@ -128,13 +128,13 @@ static void faPump(void){
  if(n<0){int e=neterror();if(!retry(e)){faError("recv",e);return;}n=0;}
  fa.received+=n;
  if(tlsInput(transfer,n)<0){faError(af.blocked?"login_rejected":tls.ready?"protocol":"tls_verify",fa.error);return;}
- if(tls.ready&&!af.login){
+ if(tls.ready&&af.verified&&!af.login){
    char b[400];
    int len=sprintf(b,"adsbprogram\tSkyfeed\tclock\t%u\tcompression_version\t2.2\tconnected_host\tpiaware.flightaware.com\tfeeder_id\t%s\ttransprogram\tSkyfeed\ttype\tlogin\n",(unsigned)utc(),cfg.fa.key);
    if(tlsWrite(b,len)<0){faError("login_write",fa.error);return;}
    af.login=1;af.until=now+15000;
  }
- if(af.auth&&tls.ready&&now-af.scan>=1000){
+ if(af.auth&&af.verified&&tls.ready&&now-af.scan>=1000){
    af.scan=now;
    static char batch[8192];int len=0;
    for(int i=0;i<MAXAC;i++){
@@ -156,6 +156,10 @@ static void faPump(void){
 }
 static const char*faDiagnostic(int code){
  switch((u32)code){
+ case 0x90320:return "client_cert_requested_again";
+ case 0x8009030e:return "no_client_credentials";
+ case 0x80090326:return "tls_alert_or_illegal_message";
+ case 0x80090331:return "algorithm_mismatch";
  case 0x80090325:case 0x800b0109:return "untrusted_root";
  case 0x800b010a:return "chain_incomplete";
  case 0x800b0101:case 0x80090328:return "certificate_expired_or_clock";
@@ -168,5 +172,5 @@ static const char*faDiagnostic(int code){
 }
 static int faJSON(char*d){
  const char*s=!cfg.fa.on?"off":paused?"paused":af.blocked?"rejected":fa.state==1?"connecting":fa.state!=2?(__atomic_load_n(&faDNS.busy,__ATOMIC_ACQUIRE)==1?"dns":"retry"):!tls.ready?"tls":!af.auth?"auth":!fa.session?"waiting":now-fa.lastByte>15000?"idle":"sending";
- return sprintf(d,",\"flightaware\":{\"trust\":\"piaware_root\",\"tls_detail\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",!strcmp(fa.stage,"tls_verify")?faDiagnostic(fa.error):"",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
+ return sprintf(d,",\"flightaware\":{\"trust\":\"piaware_root\",\"client_cert_requested\":%s,\"server_cert_verified\":%s,\"tls_detail\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",af.certRequested?"true":"false",af.verified?"true":"false",!strcmp(fa.stage,"tls_verify")?faDiagnostic(fa.error):"",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
 }

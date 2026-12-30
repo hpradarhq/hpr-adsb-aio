@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 static const char*runtime="off";
 static u64 relayAck;
+static const char*engine="unchecked";
 static int cliExit=-1;
 static const char*cliReason="";
 #ifdef WINDOWS
@@ -31,11 +32,23 @@ static void releaseLog(void){
 static int starting,dirty,running;
 static u64 retryAt;
 static Feed launched;
+extern int WaitNamedPipeW(W,u32);
 static int compose(int up){
  static char doc[4096];
  static u16 cli[512];
- W cmd=up?u"docker.exe --host npipe:////./pipe/docker_engine compose --ansi never -p skyfeed-fr24-r9 -f - up -d --force-recreate":u"docker.exe --host npipe:////./pipe/docker_engine compose --ansi never -p skyfeed-fr24-r9 -f - down --timeout 3";
- int i=0;do{cli[i]=cmd[i];}while(cmd[i++]);
+ int desktop=WaitNamedPipeW(u"\\\\.\\pipe\\dockerDesktopLinuxEngine",1);
+ u32 desktopErr=desktop?0:GetLastError();
+ if(!desktop&&desktopErr==2&&!WaitNamedPipeW(u"\\\\.\\pipe\\docker_engine",1)&&GetLastError()==2){
+   engine="none";return -1;
+ }
+ engine=desktop?"desktop_linux":"docker_engine";
+ const W parts[]={u"docker.exe --host npipe:////./pipe/",
+   desktop?u"dockerDesktopLinuxEngine":u"docker_engine",
+   u" compose --ansi never -p skyfeed-fr24-r9 -f - ",
+   up?u"up -d --force-recreate":u"down --timeout 3"};
+ int i=0;
+ for(int j=0;j<4;j++)for(W p=parts[j];*p;)cli[i++]=*p++;
+ cli[i]=0;
  H rd,wr;
  if(!CreatePipe(&rd,&wr,NULL,8192))return 0;
  Feed*a=&cfg.fr;
@@ -68,13 +81,18 @@ static void manage(void){
    running=starting&&!result;
    if(!starting&&!result)dirty=0;
    runtime=result?"compose_error":running?"started":"off";
-   retryAt=result&&want==starting?now+30000:0;
+   retryAt=result&&want==starting?now+(!strcmp(cliReason,"engine_offline")?5000:30000):0;
  }
  if(running&&(!want||memcmp(&launched,&cfg.fr,sizeof(Feed)))){
    running=0;drop(&fr);relayAck=0;
  }
  if(running||(!want&&!dirty)||now<retryAt)return;
- if(compose(want))runtime=want?"starting":"stopping";
+ int launchedJob=compose(want);
+ if(launchedJob<0){
+   cliExit=-1;cliReason="engine_offline";runtime="engine_offline";retryAt=now+5000;
+ }else if(launchedJob){
+   runtime=want?"starting":"stopping";cliExit=-1;cliReason="";
+ }
  else{cliExit=-1;cliReason="cli_launch";runtime="docker_unavailable";retryAt=now+30000;}
 }
 static void shutdownFR(void){
@@ -120,5 +138,5 @@ static void frPump(void){
 }
 static int frJSON(char*d){
  const char*s=!cfg.fr.on?"off":paused?"paused":!running?runtime:fr.state!=2?"retry":!fr.session?"waiting":now-fr.lastByte>10000?"idle":!relayAck||now-relayAck>10000?"waiting_client":"sending";
- return sprintf(d,",\"fr24\":{\"compose_exit\":%d,\"compose_reason\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"runtime\":\"%s\",\"protocol\":\"beast_out\",\"connected\":%s,\"relay_ack_ms\":%.0f,\"tx_bytes\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"authenticated\":null,\"kbit_s\":%.2f,\"cloud_verified\":false}",cliExit,cliReason,cfg.fr.on,cfg.fr.src,s,runtime,fr.state==2?"true":"false",relayAck&&fr.state==2?(double)(now-relayAck):-1.,(double)fr.sentData,fr.pending,fr.overflows,fr.connections,fr.stage,fr.error,fr.kbits);
+ return sprintf(d,",\"fr24\":{\"engine\":\"%s\",\"compose_exit\":%d,\"compose_reason\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"runtime\":\"%s\",\"protocol\":\"beast_out\",\"connected\":%s,\"relay_ack_ms\":%.0f,\"tx_bytes\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"authenticated\":null,\"kbit_s\":%.2f,\"cloud_verified\":false}",engine,cliExit,cliReason,cfg.fr.on,cfg.fr.src,s,runtime,fr.state==2?"true":"false",relayAck&&fr.state==2?(double)(now-relayAck):-1.,(double)fr.sentData,fr.pending,fr.overflows,fr.connections,fr.stage,fr.error,fr.kbits);
 }

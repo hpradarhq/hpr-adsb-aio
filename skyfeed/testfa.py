@@ -9,6 +9,8 @@ def trial(mode):
         name='invalid.example' if mode=='badcert' else 'piaware.flightaware.com'
         subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN='+name,'-addext','subjectAltName=DNS:'+name,'-keyout',key,'-out',cert],check=True,stderr=subprocess.DEVNULL)
         tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);tls.load_cert_chain(cert,key)
+        if mode in ('optional','required'):
+            tls.verify_mode=ssl.CERT_OPTIONAL if mode=='optional' else ssl.CERT_REQUIRED
         a,b,cloud=server(ctx),server(ctx),server(ctx)
         with ExitStack() as tmp:ports=[s.getsockname()[1] for s in [a,b,server(tmp),server(tmp),server(tmp)]]
         url=f'http://127.0.0.1:{ports[4]}'
@@ -31,13 +33,19 @@ def trial(mode):
                 except ssl.SSLError:pass
                 time.sleep(.12);r=get();assert not r['authenticated'] and r['last_event']=='tls_verify',r
                 return
+            if mode=='required':
+                try:tls.wrap_socket(raw,server_side=True);raise AssertionError()
+                except ssl.SSLError:pass
+                time.sleep(.15);r=get();assert not r['authenticated'] and not r['reports_queued'] and not r['tx_bytes'],r
+                return
             conn=ctx.enter_context(tls.wrap_socket(raw,server_side=True))
             assert conn.version()=='TLSv1.3'
             reader=ctx.enter_context(conn.makefile('rb'))
             login=reader.readline()
             assert uuid.encode() in login and b'type\tlogin' in login
             assert get('config')['hasKey']
-            assert get()['state']=='auth'
+            assert get()['state']=='auth' and get()['server_cert_verified']
+            assert conn.getpeercert() is None
             call=pkt('8D4840D6202CC371C32CE0576098')
             src.sendall(call);time.sleep(.15)
             assert not get()['reports_queued']
@@ -67,5 +75,5 @@ def trial(mode):
             assert apply('3'+body[1:].replace('F,1,0','F,0,0').replace(uuid,'-'))['ok']
             assert not get('config')['hasKey'] and get()['state']=='off'
         finally:p.terminate();p.wait()
-for mode in ['badcert','untrusted','reject','success']:
+for mode in ['badcert','untrusted','required','optional','reject','success']:
     trial(mode);print('PASS FlightAware TLS loopback',mode)

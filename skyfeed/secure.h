@@ -31,12 +31,24 @@ static int tlsStart(void){
  if(e){fa.error=e;return -1;}
  tls.got=1;return 1;
 }
+// No client identity in the credential handle. Schannel may ask again
+// when the peer sends CertificateRequest. Re-submit the same token once.
+#define SKY_SUPPLIED_CREDS 0x80u
+#define SKY_NEED_CERT 0x00090320
 static int handshake(void){
- SecBuf in[2]={{tls.used,2,tls.in},{0}},out={0,2,NULL};
+ static u8 token[sizeof tls.in];
+ memcpy(token,tls.in,tls.used);
+ SecBuf in[2]={{tls.used,2,token},{0}},out={0,2,NULL};
  SecDesc input={0,2,in},output={0,1,&out};
  u32 attr=0;u64 expiry;
  int e=InitializeSecurityContextW(&tls.client,tls.have?&tls.session:NULL,u"piaware.flightaware.com",
-    0x80000|0x8000|0x100|0x10|0x4|0x8,0,0x10,tls.have?&input:NULL,0,&tls.session,&output,&attr,&expiry);
+    0x80000|0x8000|0x100|0x10|0x4|0x8|(af.certRequested?SKY_SUPPLIED_CREDS:0),0,0x10,tls.have?&input:NULL,0,&tls.session,&output,&attr,&expiry);
+ if(e==SKY_NEED_CERT){
+   if(out.p)FreeContextBuffer(out.p);
+   if(af.certRequested||!tls.have||!tls.used){fa.error=e;return -1;}
+   af.certRequested=1;
+   return 1;
+ }
  int ok=1;
  if(out.p){if(out.n)ok=wire(out.p,out.n);FreeContextBuffer(out.p);}
  if(e==(int)0x80090318)return 0;
@@ -51,7 +63,7 @@ static int handshake(void){
    if(QueryContextAttributesW(&tls.session,4,tls.sizes))return -1;
    e=verifyFlightAware(&tls.session);
    if(e){fa.error=e;return -1;}
-   tls.ready=1;
+   af.verified=1;tls.ready=1;
  }
  return 1;
 }
@@ -86,7 +98,7 @@ static int tlsInput(const char*p,int n){
    }
    if(extra<0||extra>tls.used)return -1;
    memmove(tls.in,tls.in+tls.used-extra,extra);tls.used=extra;
-   if(e)tls.ready=0;
+   if(e){tls.ready=0;af.verified=0;}
  }
  return 1;
 }
@@ -119,7 +131,7 @@ static int tlsInput(const char*p,int n){
    ERR_clear_error();
    int v=tls.ready?SSL_read(tls.s,b,sizeof b):SSL_do_handshake(tls.s);
    if(v<=0){int e=SSL_get_error(tls.s,v);if(e!=SSL_ERROR_WANT_READ&&e!=SSL_ERROR_WANT_WRITE){fa.error=e;return -1;}break;}
-   if(!tls.ready)tls.ready=1;else if(!readFA(b,v))return -1;
+   if(!tls.ready){tls.ready=1;af.verified=1;}else if(!readFA(b,v))return -1;
  }
  return drainFA();
 }
