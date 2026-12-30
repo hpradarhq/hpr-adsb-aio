@@ -154,7 +154,19 @@ static void faPump(void){
     fa.byteBase=fa.bytes;fa.lastRate=now;
  }
 }
+static const char*faDiagnostic(int code){
+ switch((u32)code){
+ case 0x80090325:case 0x800b0109:return "untrusted_root";
+ case 0x800b010a:return "chain_incomplete";
+ case 0x800b0101:case 0x80090328:return "certificate_expired_or_clock";
+ case 0x800b010f:case 0x80090322:return "hostname_mismatch";
+ case 0x800b0110:return "certificate_usage";
+ case 0x800b010c:return "certificate_revoked";
+ case (u32)-13:return "tls13_required";
+ default:return code?"handshake_error":"";
+ }
+}
 static int faJSON(char*d){
  const char*s=!cfg.fa.on?"off":paused?"paused":af.blocked?"rejected":fa.state==1?"connecting":fa.state!=2?(__atomic_load_n(&faDNS.busy,__ATOMIC_ACQUIRE)==1?"dns":"retry"):!tls.ready?"tls":!af.auth?"auth":!fa.session?"waiting":now-fa.lastByte>15000?"idle":"sending";
- return sprintf(d,",\"flightaware\":{\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
+ return sprintf(d,",\"flightaware\":{\"trust\":\"piaware_root\",\"tls_detail\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",!strcmp(fa.stage,"tls_verify")?faDiagnostic(fa.error):"",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
 }

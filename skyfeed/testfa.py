@@ -12,7 +12,7 @@ def trial(mode):
         a,b,cloud=server(ctx),server(ctx),server(ctx)
         with ExitStack() as tmp:ports=[s.getsockname()[1] for s in [a,b,server(tmp),server(tmp),server(tmp)]]
         url=f'http://127.0.0.1:{ports[4]}'
-        p=subprocess.Popen(['out/harness']+list(map(str,ports)),env=dict(os.environ,SKY_FA_PORT=str(cloud.getsockname()[1]),SKY_FA_CA=str(cert)))
+        p=subprocess.Popen(['out/harness']+list(map(str,ports)),env=dict(os.environ,SKY_FA_PORT=str(cloud.getsockname()[1]),SKY_FA_CA='ca/flightaware-root.cert.pem' if mode=='untrusted' else str(cert)))
         def get(name='telemetry'):
             raw=urllib.request.urlopen(url+'/'+name+'.json',timeout=3).read()
             assert uuid.encode() not in raw
@@ -26,7 +26,7 @@ def trial(mode):
             for bad in (body.replace(uuid,'bad'),body.replace('F,1,0','F,1,1')):assert not apply(bad)['ok']
             assert apply(body)['ok']
             raw=ctx.enter_context(cloud.accept()[0]);raw.settimeout(4)
-            if mode=='badcert':
+            if mode in ('badcert','untrusted'):
                 try:tls.wrap_socket(raw,server_side=True);raise AssertionError()
                 except ssl.SSLError:pass
                 time.sleep(.12);r=get();assert not r['authenticated'] and r['last_event']=='tls_verify',r
@@ -67,5 +67,5 @@ def trial(mode):
             assert apply('3'+body[1:].replace('F,1,0','F,0,0').replace(uuid,'-'))['ok']
             assert not get('config')['hasKey'] and get()['state']=='off'
         finally:p.terminate();p.wait()
-for mode in ['badcert','reject','success']:
+for mode in ['badcert','untrusted','reject','success']:
     trial(mode);print('PASS FlightAware TLS loopback',mode)

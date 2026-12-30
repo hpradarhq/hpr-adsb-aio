@@ -13,3 +13,6 @@ python3 testmigration.py
 python3 testfa.py
 python3 testupgrade.py
 python3 testfr.py
+gcc -O2 -Wall -Werror testdiag.c -o out/testdiag
+out/testdiag
+openssl verify -check_ss_sig -CAfile ca/flightaware-root.cert.pem ca/flightaware-root.cert.pem

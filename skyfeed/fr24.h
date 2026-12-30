@@ -1,16 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 static const char*runtime="off";
 static u64 relayAck;
+static int cliExit=-1;
+static const char*cliReason="";
 #ifdef WINDOWS
 #include "out/manifest.h"
-static H job;
+#include "compose_diag.h"
+extern int PeekNamedPipe(H,H,u32,u32*,u32*,u32*);
+static H job,logPipe;
+static char logTail[8193];
+static u32 logLen;
+static void readLog(void){
+ for(int limit=0;logPipe&&limit<32;limit++){
+   u32 available=0,n=0;
+   if(!PeekNamedPipe(logPipe,NULL,0,NULL,&available,NULL)||!available)return;
+   if(logLen>=7168){memmove(logTail,logTail+4096,logLen-4096);logLen-=4096;}
+   if(!ReadFile(logPipe,logTail+logLen,available>1024?1024:available,&n,NULL)||!n)return;
+   for(u32 i=0;i<n;i++){
+     char*c=logTail+logLen+i;
+     if(*c>='A'&&*c<='Z')*c+=32;
+     if(!*c)*c=' ';
+   }
+   logLen+=n;logTail[logLen]=0;
+ }
+}
+static void releaseLog(void){
+ if(logPipe)CloseHandle(logPipe);
+ logPipe=NULL;logLen=0;memset(logTail,0,sizeof logTail);
+}
 static int starting,dirty,running;
 static u64 retryAt;
 static Feed launched;
 static int compose(int up){
  static char doc[4096];
  static u16 cli[512];
- W cmd=up?u"docker.exe --context desktop-linux compose -p skyfeed-fr24-r9 -f - up -d --force-recreate":u"docker.exe --context desktop-linux compose -p skyfeed-fr24-r9 -f - down --timeout 3";
+ W cmd=up?u"docker.exe --host npipe:////./pipe/docker_engine compose --ansi never -p skyfeed-fr24-r9 -f - up -d --force-recreate":u"docker.exe --host npipe:////./pipe/docker_engine compose --ansi never -p skyfeed-fr24-r9 -f - down --timeout 3";
  int i=0;do{cli[i]=cmd[i];}while(cmd[i++]);
  H rd,wr;
  if(!CreatePipe(&rd,&wr,NULL,8192))return 0;
@@ -18,16 +42,17 @@ static int compose(int up){
  u32 n=sprintf(doc,MANIFEST,up?a->key:""),sent=0;
  int ok=WriteFile(wr,doc,n,&sent,NULL)&&sent==n;
  memset(doc,0,sizeof doc);CloseHandle(wr);
- H nul=CreateFileW(u"NUL",0x40000000,3,NULL,3,128,NULL);
+ H sink=NULL;
+ if(!CreatePipe(&logPipe,&sink,NULL,65536)){CloseHandle(rd);logPipe=NULL;return 0;}
  struct {u32 cb,pad;H reserved,desktop,title;u32 dims[7],flags;u16 show,count;H reserved2,input,output,error;} si={0};
  _Static_assert(sizeof(si)==104,"STARTUPINFOW");
  struct {H process,thread;u32 pid,tid;} pi={0};
- si.cb=sizeof si;si.flags=256;si.input=rd;si.output=si.error=nul;
- ok=ok&&nul!=(H)-1&&SetHandleInformation(rd,1,1)&&SetHandleInformation(nul,1,1)&&
+ si.cb=sizeof si;si.flags=256;si.input=rd;si.output=si.error=sink;
+ ok=ok&&SetHandleInformation(rd,1,1)&&SetHandleInformation(sink,1,1)&&
  CreateProcessW(u"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",cli,NULL,NULL,1,0x08000000,NULL,u"C:\\", &si,&pi);
- if(nul!=(H)-1)CloseHandle(nul);
+ CloseHandle(sink);
  CloseHandle(rd);
- if(!ok)return 0;
+ if(!ok){releaseLog();return 0;}
  CloseHandle(pi.thread);job=pi.process;starting=up;
  if(up){launched=*a;dirty=1;}
  return 1;
@@ -36,8 +61,10 @@ static void manage(void){
  int want=cfg.fr.on&&!finished;
  if(job){
    u32 result=1;
-   if(WaitForSingleObject(job,0)!=0)return;
+   readLog();if(WaitForSingleObject(job,0)!=0)return;
+   readLog();
    GetExitCodeProcess(job,&result);CloseHandle(job);job=NULL;
+   cliExit=(int)result;cliReason=result?diagnoseCompose(logTail):"";releaseLog();
    running=starting&&!result;
    if(!starting&&!result)dirty=0;
    runtime=result?"compose_error":running?"started":"off";
@@ -48,12 +75,13 @@ static void manage(void){
  }
  if(running||(!want&&!dirty)||now<retryAt)return;
  if(compose(want))runtime=want?"starting":"stopping";
- else{runtime="docker_unavailable";retryAt=now+30000;}
+ else{cliExit=-1;cliReason="cli_launch";runtime="docker_unavailable";retryAt=now+30000;}
 }
 static void shutdownFR(void){
- if(job&&WaitForSingleObject(job,30000)!=0)return;
+ for(int i=0;job&&i<300;i++){readLog();if(WaitForSingleObject(job,100)==0)break;}
+ if(job&&WaitForSingleObject(job,0)!=0)return;
  now=ticks();retryAt=0;manage();
- if(job)WaitForSingleObject(job,15000);
+ for(int i=0;job&&i<150;i++){readLog();if(WaitForSingleObject(job,100)==0)break;}
 }
 #else
 static int running;
@@ -92,5 +120,5 @@ static void frPump(void){
 }
 static int frJSON(char*d){
  const char*s=!cfg.fr.on?"off":paused?"paused":!running?runtime:fr.state!=2?"retry":!fr.session?"waiting":now-fr.lastByte>10000?"idle":!relayAck||now-relayAck>10000?"waiting_client":"sending";
- return sprintf(d,",\"fr24\":{\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"runtime\":\"%s\",\"protocol\":\"beast_out\",\"connected\":%s,\"relay_ack_ms\":%.0f,\"tx_bytes\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"authenticated\":null,\"kbit_s\":%.2f,\"cloud_verified\":false}",cfg.fr.on,cfg.fr.src,s,runtime,fr.state==2?"true":"false",relayAck&&fr.state==2?(double)(now-relayAck):-1.,(double)fr.sentData,fr.pending,fr.overflows,fr.connections,fr.stage,fr.error,fr.kbits);
+ return sprintf(d,",\"fr24\":{\"compose_exit\":%d,\"compose_reason\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"runtime\":\"%s\",\"protocol\":\"beast_out\",\"connected\":%s,\"relay_ack_ms\":%.0f,\"tx_bytes\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"authenticated\":null,\"kbit_s\":%.2f,\"cloud_verified\":false}",cliExit,cliReason,cfg.fr.on,cfg.fr.src,s,runtime,fr.state==2?"true":"false",relayAck&&fr.state==2?(double)(now-relayAck):-1.,(double)fr.sentData,fr.pending,fr.overflows,fr.connections,fr.stage,fr.error,fr.kbits);
 }

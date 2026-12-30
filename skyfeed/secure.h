@@ -21,10 +21,11 @@ static void tlsFree(void){
  if(tls.got)FreeCredentialsHandle(&tls.client);
  memset(&tls,0,sizeof tls);
 }
+#include "trust.h"
 static int tlsStart(void){
  struct {u32 version,count;H certs,store;u32 maps;H mappers;u32 life,flags,num;H params;} opt={0};
  _Static_assert(sizeof(opt)==64,"SCH_CREDENTIALS");
- opt.version=5;opt.flags=0x10|0x20; // no default credentials, automatic cert validation
+ opt.version=5;opt.flags=0x10|0x08; // no client credentials, verify via application-scoped SSL chain policy below
  u64 expiry;
  int e=AcquireCredentialsHandleW(NULL,u"Microsoft Unified Security Protocol Provider",2,NULL,&opt,NULL,NULL,&tls.client,&expiry);
  if(e){fa.error=e;return -1;}
@@ -35,7 +36,7 @@ static int handshake(void){
  SecDesc input={0,2,in},output={0,1,&out};
  u32 attr=0;u64 expiry;
  int e=InitializeSecurityContextW(&tls.client,tls.have?&tls.session:NULL,u"piaware.flightaware.com",
-    0x8000|0x100|0x10|0x4|0x8,0,0x10,tls.have?&input:NULL,0,&tls.session,&output,&attr,&expiry);
+    0x80000|0x8000|0x100|0x10|0x4|0x8,0,0x10,tls.have?&input:NULL,0,&tls.session,&output,&attr,&expiry);
  int ok=1;
  if(out.p){if(out.n)ok=wire(out.p,out.n);FreeContextBuffer(out.p);}
  if(e==(int)0x80090318)return 0;
@@ -48,6 +49,8 @@ static int handshake(void){
    u32 ci[7];
    if(QueryContextAttributesW(&tls.session,90,ci)||!(ci[0]&0x2000)){fa.error=-13;return -1;}
    if(QueryContextAttributesW(&tls.session,4,tls.sizes))return -1;
+   e=verifyFlightAware(&tls.session);
+   if(e){fa.error=e;return -1;}
    tls.ready=1;
  }
  return 1;

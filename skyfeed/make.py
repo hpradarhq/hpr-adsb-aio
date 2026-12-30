@@ -3,7 +3,12 @@ from pathlib import Path
 from subprocess import run,check_output
 import struct,os,math,re
 from prepare import *
-import json,textwrap
+import json,textwrap,ssl,hashlib
+root=ssl.PEM_cert_to_DER_cert(Path('ca/flightaware-root.cert.pem').read_text())
+if hashlib.sha256(root).hexdigest()!='6c5167ab22712d5f1d1d4866af85267bffed8f6079c192dca020f7912346b24b':
+    raise ValueError("Unexpected FlightAware root")
+Path('out').mkdir(exist_ok=True)
+Path('out/root.h').write_text('static const u8 flightRoot[]={'+','.join(map(str,root))+'};\n')
 manifest=Path("compose.template").read_text().replace("@RELAY@",textwrap.indent(Path("relay.py").read_text().rstrip(),"        "))
 assert manifest.count("%")==1 and len(manifest)<3500
 Path("out").mkdir(exist_ok=True)
@@ -15,11 +20,11 @@ call('gcc','-c','-Wall','-Werror','-mabi=ms','-mno-red-zone','-maccumulate-outgo
 call('as','--64','out/assets.s','-o','out/assets.o')
 libs={
  'secur32':'AcquireCredentialsHandleW FreeCredentialsHandle InitializeSecurityContextW DeleteSecurityContext QueryContextAttributesW EncryptMessage DecryptMessage FreeContextBuffer',
- 'kernel32':'SetHandleInformation CreateProcessW CreatePipe GetExitCodeProcess WaitForSingleObject GetCurrentProcess GetProcessTimes K32GetProcessMemoryInfo GetEnvironmentVariableW GetLastError LocalFree CreateFileW ReadFile WriteFile FlushFileBuffers MoveFileExW DeleteFileW CloseHandle CreateThread ExitProcess GetModuleFileNameW GetModuleHandleW GetPrivateProfileStringW GetSystemTimeAsFileTime GetTickCount64 Sleep',
+ 'kernel32':'PeekNamedPipe SetHandleInformation CreateProcessW CreatePipe GetExitCodeProcess WaitForSingleObject GetCurrentProcess GetProcessTimes K32GetProcessMemoryInfo GetEnvironmentVariableW GetLastError LocalFree CreateFileW ReadFile WriteFile FlushFileBuffers MoveFileExW DeleteFileW CloseHandle CreateThread ExitProcess GetModuleFileNameW GetModuleHandleW GetPrivateProfileStringW GetSystemTimeAsFileTime GetTickCount64 Sleep',
  'user32':'AppendMenuW CreatePopupMenu CreateWindowExW DefWindowProcW DestroyMenu DestroyWindow DispatchMessageW FindWindowW GetCursorPos GetMessageW LoadIconW MessageBoxW PostMessageW PostQuitMessage RegisterClassW RegisterWindowMessageW SetForegroundWindow SetTimer TrackPopupMenu TranslateMessage',
  'shell32':'ShellExecuteW Shell_NotifyIconW',
  'advapi32':'RegOpenKeyExW RegQueryValueExW RegSetValueExW RegDeleteValueW RegCloseKey',
- 'crypt32':'CryptProtectData CryptUnprotectData',
+ 'crypt32':'CertOpenStore CertCloseStore CertAddEncodedCertificateToStore CertCreateCertificateChainEngine CertGetCertificateChain CertVerifyCertificateChainPolicy CertFreeCertificateContext CertFreeCertificateChain CertFreeCertificateChainEngine CryptProtectData CryptUnprotectData',
  'ws2_32':'getaddrinfo freeaddrinfo inet_pton WSAGetLastError WSAStartup accept bind closesocket connect select getsockopt htons ioctlsocket listen recv send setsockopt socket',
  'msvcrt':'memcmp acos atan2 atof cos floor log10 memcpy memmove memset sprintf sqrt strcmp strlen strncmp strstr'
 }
