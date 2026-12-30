@@ -39,5 +39,12 @@ vm.runInNewContext(s,env);
  await nodes.form.onsubmit({preventDefault(){}});assert.equal(posts[5],'reloaded',nodes.error.textContent);
  await nodes.edit.onclick();assert.equal(nodes.fakey.value,'');assert(nodes.faon.checked);
  if(nodes.fron){assert(nodes.fron.checked);assert.equal(nodes.frkey.value,'')}
+ assert.equal(nodes.famode.value,'0');
+ nodes.famode.value='1';nodes.famode.onchange();assert.match(nodes.fahelp.textContent,/32158/);
+ await nodes.form.onsubmit({preventDefault(){}});assert.equal(posts[7],'reloaded',nodes.error.textContent);
+ await nodes.edit.onclick();assert.equal(nodes.famode.value,'1');assert.equal(nodes.fakey.value,'');assert(nodes.fron.checked);
+ const base={enabled:1,source:0,state:'rejected',kbit_s:0,tx_bytes:0,queue_bytes:0,overflows:0};
+ assert.match(env.feedStats({...base,login_status:'ok',id_check:'different'},'FA'),/ID khác/);
+ assert.match(env.feedStats({...base,protocol:'piaware_docker',relay_ack_ms:5,state:'sending'},'PA'),/ACK nội bộ/);
  console.log('JS mock DOM + HTTP PASS');
 })().catch(err=>{console.error(err,posts,alerts);process.exitCode=1})

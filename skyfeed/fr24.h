@@ -1,62 +1,74 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-static const char*runtime="off";
-static u64 relayAck;
-static const char*engine="unchecked";
-static int cliExit=-1;
-static const char*cliReason="";
+// Each Compose project owns its process, diagnostics, credential and Beast socket.
+typedef struct {
+ Feed*feed;
+ Source*socket;
+ int port,running,dirty,cliExit;
+ const char *runtime,*engine,*cliReason;
+ u64 relayAck;
+#ifdef WINDOWS
+ H job,logPipe;
+ char logTail[8193];
+ u32 logLen;
+ int starting;
+ u64 retryAt;
+ Feed launched;
+#endif
+} Relay;
+#define RELAY_INIT(f,s,p) {.feed=f,.socket=s,.port=p,.cliExit=-1,.runtime="off",.engine="unchecked",.cliReason=""}
+static Relay flightradar=RELAY_INIT(&cfg.fr,&fr,32159);
+static Relay pia=RELAY_INIT(&cfg.fa,&pa,32158);
+static int relayWanted(Relay*r){
+ return !finished&&r->feed->on&&(r!=&pia||cfg.fa.docker);
+}
 #ifdef WINDOWS
 #include "out/manifest.h"
+#include "out/piaware.h"
 #include "compose_diag.h"
 extern int PeekNamedPipe(H,H,u32,u32*,u32*,u32*);
-static H job,logPipe;
-static char logTail[8193];
-static u32 logLen;
-static void readLog(void){
- for(int limit=0;logPipe&&limit<32;limit++){
+static void readLog(Relay*r){
+ for(int limit=0;r->logPipe&&limit<32;limit++){
    u32 available=0,n=0;
-   if(!PeekNamedPipe(logPipe,NULL,0,NULL,&available,NULL)||!available)return;
-   if(logLen>=7168){memmove(logTail,logTail+4096,logLen-4096);logLen-=4096;}
-   if(!ReadFile(logPipe,logTail+logLen,available>1024?1024:available,&n,NULL)||!n)return;
+   if(!PeekNamedPipe(r->logPipe,NULL,0,NULL,&available,NULL)||!available)return;
+   if(r->logLen>=7168){memmove(r->logTail,r->logTail+4096,r->logLen-4096);r->logLen-=4096;}
+   if(!ReadFile(r->logPipe,r->logTail+r->logLen,available>1024?1024:available,&n,NULL)||!n)return;
    for(u32 i=0;i<n;i++){
-     char*c=logTail+logLen+i;
+     char*c=r->logTail+r->logLen+i;
      if(*c>='A'&&*c<='Z')*c+=32;
      if(!*c)*c=' ';
    }
-   logLen+=n;logTail[logLen]=0;
+   r->logLen+=n;r->logTail[r->logLen]=0;
  }
 }
-static void releaseLog(void){
- if(logPipe)CloseHandle(logPipe);
- logPipe=NULL;logLen=0;memset(logTail,0,sizeof logTail);
+static void releaseLog(Relay*r){
+ if(r->logPipe)CloseHandle(r->logPipe);
+ r->logPipe=NULL;r->logLen=0;memset(r->logTail,0,sizeof r->logTail);
 }
-static int starting,dirty,running;
-static u64 retryAt;
-static Feed launched;
 extern int WaitNamedPipeW(W,u32);
-static int compose(int up){
+static int compose(Relay*r,int up){
  static char doc[4096];
  static u16 cli[512];
  int desktop=WaitNamedPipeW(u"\\\\.\\pipe\\dockerDesktopLinuxEngine",1);
  u32 desktopErr=desktop?0:GetLastError();
  if(!desktop&&desktopErr==2&&!WaitNamedPipeW(u"\\\\.\\pipe\\docker_engine",1)&&GetLastError()==2){
-   engine="none";return -1;
+   r->engine="none";return -1;
  }
- engine=desktop?"desktop_linux":"docker_engine";
+ r->engine=desktop?"desktop_linux":"docker_engine";
  const W parts[]={u"docker.exe --host npipe:////./pipe/",
    desktop?u"dockerDesktopLinuxEngine":u"docker_engine",
-   u" compose --ansi never -p skyfeed-fr24-r9 -f - ",
+   r==&pia?u" compose --ansi never -p skyfeed-piaware-r9 -f - ":u" compose --ansi never -p skyfeed-fr24-r9 -f - ",
    up?u"up -d --force-recreate":u"down --timeout 3"};
  int i=0;
  for(int j=0;j<4;j++)for(W p=parts[j];*p;)cli[i++]=*p++;
  cli[i]=0;
  H rd,wr;
  if(!CreatePipe(&rd,&wr,NULL,8192))return 0;
- Feed*a=&cfg.fr;
- u32 n=sprintf(doc,MANIFEST,up?a->key:""),sent=0;
+ Feed*a=r->feed;
+ u32 n=sprintf(doc,r==&pia?PIAWARE_MANIFEST:MANIFEST,up?a->key:""),sent=0;
  int ok=WriteFile(wr,doc,n,&sent,NULL)&&sent==n;
  memset(doc,0,sizeof doc);CloseHandle(wr);
  H sink=NULL;
- if(!CreatePipe(&logPipe,&sink,NULL,65536)){CloseHandle(rd);logPipe=NULL;return 0;}
+ if(!CreatePipe(&r->logPipe,&sink,NULL,65536)){CloseHandle(rd);r->logPipe=NULL;return 0;}
  struct {u32 cb,pad;H reserved,desktop,title;u32 dims[7],flags;u16 show,count;H reserved2,input,output,error;} si={0};
  _Static_assert(sizeof(si)==104,"STARTUPINFOW");
  struct {H process,thread;u32 pid,tid;} pi={0};
@@ -65,78 +77,94 @@ static int compose(int up){
  CreateProcessW(u"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",cli,NULL,NULL,1,0x08000000,NULL,u"C:\\", &si,&pi);
  CloseHandle(sink);
  CloseHandle(rd);
- if(!ok){releaseLog();return 0;}
- CloseHandle(pi.thread);job=pi.process;starting=up;
- if(up){launched=*a;dirty=1;}
+ if(!ok){releaseLog(r);return 0;}
+ CloseHandle(pi.thread);r->job=pi.process;r->starting=up;
+ if(up){r->launched=*a;r->dirty=1;}
  return 1;
 }
-static void manage(void){
- int want=cfg.fr.on&&!finished;
- if(job){
+static void manage(Relay*r){
+ int want=relayWanted(r);
+ if(r->job){
    u32 result=1;
-   readLog();if(WaitForSingleObject(job,0)!=0)return;
-   readLog();
-   GetExitCodeProcess(job,&result);CloseHandle(job);job=NULL;
-   cliExit=(int)result;cliReason=result?diagnoseCompose(logTail):"";releaseLog();
-   running=starting&&!result;
-   if(!starting&&!result)dirty=0;
-   runtime=result?"compose_error":running?"started":"off";
-   retryAt=result&&want==starting?now+(!strcmp(cliReason,"engine_offline")?5000:30000):0;
+   readLog(r);if(WaitForSingleObject(r->job,0)!=0)return;
+   readLog(r);
+   GetExitCodeProcess(r->job,&result);CloseHandle(r->job);r->job=NULL;
+   r->cliExit=(int)result;r->cliReason=result?diagnoseCompose(r->logTail):"";releaseLog(r);
+   r->running=r->starting&&!result;
+   if(!r->starting&&!result){r->dirty=0;memset(&r->launched,0,sizeof r->launched);}
+   r->runtime=result?"compose_error":r->running?"started":"off";
+   r->retryAt=result&&want==r->starting?now+(!strcmp(r->cliReason,"engine_offline")?5000:30000):0;
  }
- if(running&&(!want||memcmp(&launched,&cfg.fr,sizeof(Feed)))){
-   running=0;drop(&fr);relayAck=0;
+ if(r->running&&(!want||memcmp(&r->launched,r->feed,sizeof(Feed)))){
+   r->running=0;drop(r->socket);r->relayAck=0;
  }
- if(running||(!want&&!dirty)||now<retryAt)return;
- int launchedJob=compose(want);
+ if(r->running||(!want&&!r->dirty)||now<r->retryAt)return;
+ int launchedJob=compose(r,want);
  if(launchedJob<0){
-   cliExit=-1;cliReason="engine_offline";runtime="engine_offline";retryAt=now+5000;
+   r->cliExit=-1;r->cliReason="engine_offline";r->runtime="engine_offline";r->retryAt=now+5000;
  }else if(launchedJob){
-   runtime=want?"starting":"stopping";cliExit=-1;cliReason="";
+   r->runtime=want?"starting":"stopping";r->cliExit=-1;r->cliReason="";
  }
- else{cliExit=-1;cliReason="cli_launch";runtime="docker_unavailable";retryAt=now+30000;}
+ else{r->cliExit=-1;r->cliReason="cli_launch";r->runtime="docker_unavailable";r->retryAt=now+30000;}
 }
-static void shutdownFR(void){
- for(int i=0;job&&i<300;i++){readLog();if(WaitForSingleObject(job,100)==0)break;}
- if(job&&WaitForSingleObject(job,0)!=0)return;
- now=ticks();retryAt=0;manage();
- for(int i=0;job&&i<150;i++){readLog();if(WaitForSingleObject(job,100)==0)break;}
+static void shutdownRelays(void){
+ // Request both shutdowns together, with one deadline for pending pulls.
+ for(int i=0;i<450;i++){
+   now=ticks();
+   Relay*all[]={&flightradar,&pia};
+   int busy=0;
+   for(int j=0;j<2;j++){
+     Relay*r=all[j];
+     if(i==0)r->retryAt=0;
+     manage(r);
+     busy|=!!r->job;
+   }
+   if(!busy)return;
+   Sleep(100);
+ }
 }
 #else
-static int running;
-static void manage(void){
- int p=num(getenv("SKY_FR_PORT"),65535);
- running=cfg.fr.on&&p>0;if(running)fr.port=p;
- runtime=running?"mock":cfg.fr.on?"windows_only":"off";
+static void manage(Relay*r){
+ int p=num(getenv(r==&pia?"SKY_PA_PORT":"SKY_FR_PORT"),65535);
+ r->running=relayWanted(r)&&p>0;
+ if(r->running)r->socket->port=p;
+ r->runtime=r->running?"mock":relayWanted(r)?"windows_only":"off";
 }
 #endif
-static void frReset(void){
- closefd(&fr.fd);memset(&fr,0,sizeof fr);fr.fd=BAD;fr.port=32159;fr.output=1;relayAck=0;
+static void relayReset(Relay*r){
+ Source*f=r->socket;
+ closefd(&f->fd);memset(f,0,sizeof *f);f->fd=BAD;f->port=r->port;f->output=1;r->relayAck=0;
+#ifdef WINDOWS
+ r->retryAt=0;
+#endif
 }
-static void frPump(void){
- manage();
- if(!cfg.fr.on||paused||!running)return;
- if(!fr.state&&now>=fr.next){
+static void relayPump(Relay*r){
+ Source*f=r->socket;
+ manage(r);
+ if(!relayWanted(r)||paused||!r->running)return;
+ if(!f->state&&now>=f->next){
    u32 ip=0;inet_pton(2,"127.0.0.1",&ip);
-   if(looping(ip,fr.port)){fail(&fr,"loop",0);return;}
-   dial(&fr,ip);
+   if(looping(ip,f->port)){fail(f,"loop",0);return;}
+   dial(f,ip);
  }
- if(fr.state==1&&!ready(&fr))return;
- if(fr.state==1||fr.state==3){beginSession(&fr);fr.stage[0]=0;fr.error=0;relayAck=0;}
- if(fr.state!=2)return;
- int n=recv(fr.fd,transfer,1024,0);
- if(!n){fail(&fr,"eof",0);return;}
- if(n<0){int e=neterror();if(!retry(e)){fail(&fr,"recv",e);return;}}
+ if(f->state==1&&!ready(f))return;
+ if(f->state==1||f->state==3){beginSession(f);f->stage[0]=0;f->error=0;r->relayAck=0;}
+ if(f->state!=2)return;
+ int n=recv(f->fd,transfer,1024,0);
+ if(!n){fail(f,"eof",0);return;}
+ if(n<0){int e=neterror();if(!retry(e)){fail(f,"recv",e);return;}}
  if(n>0){
-   for(int j=0;j<n;j++)if(transfer[j]!='R'){fail(&fr,"relay_protocol",0);return;}
-   fr.received+=n;relayAck=now;
+   for(int j=0;j<n;j++)if(transfer[j]!='R'){fail(f,"relay_protocol",0);return;}
+   f->received+=n;r->relayAck=now;
  }
- flushTX(&fr);
- if(now-fr.lastRate>=1000){
-    fr.kbits=(fr.bytes-fr.byteBase)*8./(now-fr.lastRate);
-    fr.byteBase=fr.bytes;fr.lastRate=now;
+ flushTX(f);
+ if(now-f->lastRate>=1000){
+    f->kbits=(f->bytes-f->byteBase)*8./(now-f->lastRate);
+    f->byteBase=f->bytes;f->lastRate=now;
  }
 }
-static int frJSON(char*d){
- const char*s=!cfg.fr.on?"off":paused?"paused":!running?runtime:fr.state!=2?"retry":!fr.session?"waiting":now-fr.lastByte>10000?"idle":!relayAck||now-relayAck>10000?"waiting_client":"sending";
- return sprintf(d,",\"fr24\":{\"engine\":\"%s\",\"compose_exit\":%d,\"compose_reason\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"runtime\":\"%s\",\"protocol\":\"beast_out\",\"connected\":%s,\"relay_ack_ms\":%.0f,\"tx_bytes\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"authenticated\":null,\"kbit_s\":%.2f,\"cloud_verified\":false}",engine,cliExit,cliReason,cfg.fr.on,cfg.fr.src,s,runtime,fr.state==2?"true":"false",relayAck&&fr.state==2?(double)(now-relayAck):-1.,(double)fr.sentData,fr.pending,fr.overflows,fr.connections,fr.stage,fr.error,fr.kbits);
+static int relayJSON(Relay*r,char*d){
+ Source*f=r->socket;
+ const char*s=!relayWanted(r)&&!r->dirty?"off":paused?"paused":!r->running?r->runtime:f->state!=2?"retry":!f->session?"waiting":now-f->lastByte>10000?"idle":!r->relayAck||now-r->relayAck>10000?"waiting_client":"sending";
+ return sprintf(d,",\"%s\":{\"engine\":\"%s\",\"compose_exit\":%d,\"compose_reason\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"runtime\":\"%s\",\"protocol\":\"%s\",\"connected\":%s,\"relay_ack_ms\":%.0f,\"tx_bytes\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"authenticated\":null,\"kbit_s\":%.2f,\"cloud_verified\":false}",r==&pia?"flightaware":"fr24",r->engine,r->cliExit,r->cliReason,r->feed->on,r->feed->src,s,r->runtime,r==&pia?"piaware_docker":"beast_out",f->state==2?"true":"false",r->relayAck&&f->state==2?(double)(now-r->relayAck):-1.,(double)f->sentData,f->pending,f->overflows,f->connections,f->stage,f->error,f->kbits);
 }

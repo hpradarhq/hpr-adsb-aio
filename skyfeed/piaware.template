@@ -1,0 +1,29 @@
+services:
+  relay:
+    image: python:3-alpine
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:32158:32158"]
+    command:
+      - python3
+      - -B
+      - -c
+      - |
+@RELAY@
+  piaware:
+    image: ghcr.io/sdr-enthusiasts/docker-piaware:latest
+    network_mode: service:relay
+    depends_on: [relay]
+    environment:
+      RECEIVER_TYPE: "relay"
+      BEASTHOST: "127.0.0.1"
+      BEASTPORT: "32005"
+      FEEDER_ID: "%s"
+      ALLOW_MLAT: "no"
+      MLAT_RESULTS: "no"
+      UAT_RECEIVER_TYPE: "none"
+      TZ: Asia/Ho_Chi_Minh
+    logging:
+      driver: none

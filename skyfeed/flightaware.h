@@ -5,6 +5,7 @@ static Resolver faDNS;
 static struct {
  Plane planes[MAXAC];u64 last[MAXAC],until,scan,reply;
  int login,auth,blocked,used,miss,certRequested,verified;unsigned reports;
+ const char *status,*reason,*identity,*blockedEvent;
  char line[8192];
 } af;
 static int readFA(const char*,int);
@@ -58,17 +59,44 @@ static int reportFA(Plane*p,u64 prev,char*out){
  int z=armorFA(out,b,n);
  memcpy(out+z,"\t_v\t9E\n",7);return z+7;
 }
+// Keep only short categories. Server text can contain IDs, addresses and account details.
+static const char*faReason(char*s){
+ if(!s||!*s)return "unspecified";
+ for(char*p=s;*p;p++)if(*p>='A'&&*p<='Z')*p+=32;
+ if(strstr(s,"already connected")||strstr(s,"already in use")||strstr(s,"duplicate")||strstr(s,"concurrent"))return "duplicate_session";
+ if(strstr(s,"mac address")||strstr(s,"macaddress")||strstr(s,"mac_address")||strstr(s," mac ")||!strcmp(s,"mac"))return "mac";
+ if(strstr(s,"version")||strstr(s,"upgrade"))return "version";
+ if(strstr(s,"feeder")||strstr(s,"uuid")||strstr(s,"site id"))return "feeder_id";
+ if(strstr(s,"clock")||strstr(s,"time skew"))return "clock";
+ if(strstr(s,"missing")||strstr(s,"required"))return "missing_field";
+ if(strstr(s,"not authorized")||strstr(s,"unauthorized")||strstr(s,"denied"))return "authorization";
+ if(strstr(s,"unsupported"))return "unsupported";
+ return "other";
+}
+static const char*faIdentity(char*id){
+ if(!id)return "absent";
+ if(!uuidOK(id))return "invalid";
+ for(int i=0;i<36;i++)if((id[i]|32)!=(cfg.fa.key[i]|32))return "different";
+ return "match";
+}
 static int responseFA(char*l){
- char *type=NULL,*status=NULL,*id=NULL,*clock=NULL,*interval=NULL;
+ char *reason=NULL,*type=NULL,*status=NULL,*id=NULL,*clock=NULL,*interval=NULL;
  while(l){
    char*k=field(&l,9),*v=field(&l,9);if(!v)return 0;
-   char**slot=!strcmp(k,"type")?&type:!strcmp(k,"status")?&status:!strcmp(k,"feeder_id")?&id:!strcmp(k,"clock")?&clock:!strcmp(k,"interval")?&interval:NULL;
+   char**slot=!strcmp(k,"reason")?&reason:!strcmp(k,"type")?&type:!strcmp(k,"status")?&status:!strcmp(k,"feeder_id")?&id:!strcmp(k,"clock")?&clock:!strcmp(k,"interval")?&interval:NULL;
    if(slot){if(*slot)return 0;*slot=v;}
  }
  if(!type||!af.login)return 0;
  if(!strcmp(type,"login_response")){
    if(af.auth||!status)return 0;
-   if(strcmp(status,"ok")||(id&&strcmp(id,cfg.fa.key))){af.blocked=1;return 0;}
+   af.status=!strcmp(status,"ok")?"ok":!strcmp(status,"fail")?"fail":!strcmp(status,"error")?"error":!strcmp(status,"denied")?"denied":"other";
+   af.identity=faIdentity(id);
+   if(strcmp(status,"ok")){
+     af.reason=faReason(reason);af.blockedEvent="login_rejected";
+   }else if(id&&strcmp(af.identity,"match")){
+     af.blockedEvent=!strcmp(af.identity,"invalid")?"feeder_id_invalid":"feeder_id_mismatch";
+   }
+   if(af.blockedEvent){af.blocked=1;return 0;}
    af.auth=1;af.miss=0;af.until=now+360000;
  }else if(!strcmp(type,"alive")&&af.auth){
    int sec=interval?num(interval,3600):300;if(sec<1)sec=300;
@@ -96,7 +124,7 @@ static int readFA(const char*b,int n){
  return 1;
 }
 static void faPump(void){
- if(!cfg.fa.on||paused||af.blocked)return;
+ if(!cfg.fa.on||cfg.fa.docker||paused||af.blocked)return;
  if(!fa.state){
    if(tls.ready||af.login)tlsFree();
    af.auth=af.login=0;
@@ -127,7 +155,7 @@ static void faPump(void){
  if(!n){faError("eof",0);return;}
  if(n<0){int e=neterror();if(!retry(e)){faError("recv",e);return;}n=0;}
  fa.received+=n;
- if(tlsInput(transfer,n)<0){faError(af.blocked?"login_rejected":tls.ready?"protocol":"tls_verify",fa.error);return;}
+ if(tlsInput(transfer,n)<0){faError(af.blocked?af.blockedEvent:tls.ready?"protocol":"tls_verify",fa.error);return;}
  if(tls.ready&&af.verified&&!af.login){
    char b[400];
    int len=sprintf(b,"adsbprogram\tSkyfeed\tclock\t%u\tcompression_version\t2.2\tconnected_host\tpiaware.flightaware.com\tfeeder_id\t%s\ttransprogram\tSkyfeed\ttype\tlogin\n",(unsigned)utc(),cfg.fa.key);
@@ -172,5 +200,5 @@ static const char*faDiagnostic(int code){
 }
 static int faJSON(char*d){
  const char*s=!cfg.fa.on?"off":paused?"paused":af.blocked?"rejected":fa.state==1?"connecting":fa.state!=2?(__atomic_load_n(&faDNS.busy,__ATOMIC_ACQUIRE)==1?"dns":"retry"):!tls.ready?"tls":!af.auth?"auth":!fa.session?"waiting":now-fa.lastByte>15000?"idle":"sending";
- return sprintf(d,",\"flightaware\":{\"trust\":\"piaware_root\",\"client_cert_requested\":%s,\"server_cert_verified\":%s,\"tls_detail\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",af.certRequested?"true":"false",af.verified?"true":"false",!strcmp(fa.stage,"tls_verify")?faDiagnostic(fa.error):"",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
+ return sprintf(d,",\"flightaware\":{\"login_status\":\"%s\",\"reason_class\":\"%s\",\"id_check\":\"%s\",\"trust\":\"piaware_root\",\"client_cert_requested\":%s,\"server_cert_verified\":%s,\"tls_detail\":\"%s\",\"enabled\":%d,\"source\":%d,\"state\":\"%s\",\"protocol\":\"adept_2.2\",\"connected\":%s,\"tls\":%s,\"authenticated\":%s,\"reports_queued\":%u,\"tx_bytes\":%.0f,\"wire_bytes\":%.0f,\"rx_bytes\":%.0f,\"last_tx_ms\":%.0f,\"queue_bytes\":%d,\"overflows\":%d,\"connections\":%d,\"pings\":%d,\"last_event\":\"%s\",\"last_error\":%d,\"kbit_s\":%.2f,\"cloud_verified\":false}",af.status?af.status:"",af.reason?af.reason:"",af.identity?af.identity:"",af.certRequested?"true":"false",af.verified?"true":"false",!strcmp(fa.stage,"tls_verify")?faDiagnostic(fa.error):"",cfg.fa.on,cfg.fa.src,s,fa.state==2?"true":"false",tls.ready&&fa.state==2?"true":"false",af.auth&&fa.state==2?"true":"false",af.reports,(double)fa.sentData,(double)fa.bytes,(double)fa.received,fa.session?(double)(now-fa.lastByte):-1.,fa.pending,fa.overflows,fa.connections,fa.pings,fa.stage,fa.error,fa.kbits);
 }

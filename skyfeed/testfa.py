@@ -17,7 +17,7 @@ def trial(mode):
         p=subprocess.Popen(['out/harness']+list(map(str,ports)),env=dict(os.environ,SKY_FA_PORT=str(cloud.getsockname()[1]),SKY_FA_CA='ca/flightaware-root.cert.pem' if mode=='untrusted' else str(cert)))
         def get(name='telemetry'):
             raw=urllib.request.urlopen(url+'/'+name+'.json',timeout=3).read()
-            assert uuid.encode() not in raw
+            assert uuid.encode() not in raw.lower() and b'private-string' not in raw
             return json.loads(raw)['flightaware']
         def apply(body):
             req=urllib.request.Request(url+'/apply',body.encode(),{'Origin':url,'X-Skyfeed':'R3'})
@@ -49,14 +49,25 @@ def trial(mode):
             call=pkt('8D4840D6202CC371C32CE0576098')
             src.sendall(call);time.sleep(.15)
             assert not get()['reports_queued']
-            if mode=='reject':
-                conn.sendall(b'type\tlogin_response\tstatus\tfail\n');time.sleep(.15)
-                assert get()['state']=='rejected'
+            cases={
+                'reject':('fail','', 'login_rejected','absent','unspecified'),
+                'collision':('error','\treason\tAlready connected private-string '+uuid,'login_rejected','absent','duplicate_session'),
+                'unknown':('private-string','\treason\tprivate-string','login_rejected','absent','other'),
+                'mismatch':('ok','\tfeeder_id\t'+uuid[:-1]+'c','feeder_id_mismatch','different',''),
+                'invalid':('ok','\tfeeder_id\tbad','feeder_id_invalid','invalid',''),
+            }
+            if mode in cases:
+                status,fields,event,identity,reason=cases[mode]
+                conn.sendall(('type\tlogin_response\tstatus\t'+status+fields+'\r\n').encode());time.sleep(.2)
+                r=get()
+                assert r['state']=='rejected' and r['last_event']==event and r['server_cert_verified'],r
+                assert r['login_status']==('other' if mode=='unknown' else status) and r['id_check']==identity and r['reason_class']==reason,r
+                assert not r['authenticated'] and not r['reports_queued'] and not r['tx_bytes'] and not r['tls']
                 return
             conn.sendall(b'type\tlogin_res');time.sleep(.08)
-            conn.sendall(b'ponse\tstatus\tok\tfeeder_id\t'+uuid.encode()+b'\ntype\talive\tclock\t1700000000\n')
+            conn.sendall(b'ponse\tstatus\tok\tfeeder_id\t'+(uuid.upper() if mode=='optional' else uuid).encode()+b'\ntype\talive\tclock\t1700000000\n')
             assert b'type\talive' in reader.readline()
-            assert get()['authenticated']
+            assert get()['authenticated'] and get()['id_check']=='match'
             src.sendall(call+pkt('8D40621D58C386435CC412692AD6')+pkt('8D40621D58C382D690C8AC2863A7')+pkt('8D485020994409940838175B284F'))
             sbs.sendall(b'MSG,1,1,1,4840D6,1,,,,,WRONG,9999,10,20,11,22\r\n')
             lines=[reader.readline() for i in range(3)]
@@ -75,5 +86,5 @@ def trial(mode):
             assert apply('3'+body[1:].replace('F,1,0','F,0,0').replace(uuid,'-'))['ok']
             assert not get('config')['hasKey'] and get()['state']=='off'
         finally:p.terminate();p.wait()
-for mode in ['badcert','untrusted','required','optional','reject','success']:
+for mode in ['badcert','untrusted','required','optional','reject','collision','unknown','invalid','mismatch','success']:
     trial(mode);print('PASS FlightAware TLS loopback',mode)

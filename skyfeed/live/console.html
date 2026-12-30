@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skyfeed R9.2 • Hải Phòng</title>
+<title>Skyfeed R9.3 • Hải Phòng</title>
 <style>
 *{box-sizing:border-box}body{background:#09141f;color:#e6f1fb;font:14px system-ui;margin:auto;max-width:1580px;padding:18px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin:0 0 16px}b{color:#63ebcf}strong{font-size:22px;letter-spacing:-1px}small,label{color:#a5bcd1}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:14px}aside,article,#map{border:1px solid #294155;border-radius:14px;background:#101f2d;overflow:hidden}aside,article{padding:16px}article{margin-top:14px;overflow:auto}h3{margin:0 0 12px}button,input{font:inherit;color:inherit;border:1px solid #354d61;background:#192f42;border-radius:8px;padding:8px;cursor:pointer}button:hover,.on{border-color:#52dbbd;color:#74eed3}.rx{display:block;text-align:left;width:100%;margin:7px 0;line-height:1.65}.rx small{display:block}input{width:100%;cursor:text;margin:4px 0 9px;background:#09141f;font-family:monospace}#save{background:#57e3c4;color:#072420;font-weight:650}#map{position:relative;min-height:450px;touch-action:none;cursor:grab;isolation:isolate;background:#172e40}#tiles,#marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;filter:saturate(.63)}.pin{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50%;font-size:12px;font-weight:bold;background:#073c40;color:#fff;border:2px solid #62ffdd;box-shadow:0 1px 6px #0006;min-width:34px;height:34px;padding:0}.plane{background:transparent;border:0;width:24px;height:24px;min-width:0;box-shadow:none;filter:drop-shadow(0 1px 2px #0009)}.plane svg{fill:#1851bc;stroke:white;stroke-width:1.3}.draft{background:#a04e0c;border-color:#ffd092}nav,footer,#note{position:absolute;z-index:3;left:10px;top:10px;gap:4px}nav button{background:#0c2033ee}footer,#note{top:auto;bottom:0;left:auto;right:0;font-size:11px;background:#071728e8;padding:5px 9px}#note{bottom:30px;left:10px;right:auto;border-radius:6px}#note:empty{display:none}a{color:#99e6ff}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:left;font:13px monospace}td,th{padding:10px;border-bottom:1px solid #23384b}th{color:#9ebad1;font-weight:400}tr[data-pos]{cursor:pointer}tr[data-pos]:hover{background:#193047}p{line-height:1.5}#status{color:#ffcb82}#hint{font-size:12px;color:#afc4d7}#map.pick{cursor:crosshair}#map.pick .pin{pointer-events:none}@media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:380px}body{padding:9px}}
 
@@ -22,7 +22,7 @@ body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-ser
 #editor{max-width:570px}th,#routes th,#cfg pre{background:#e5f1f5}td,th{border-color:#c3dde8}a,b,#status,#warn,#error{color:#a3195b!important}button,input,#cfg select,#cfg input{background:white;color:#17324a;border-color:#48647a}#edit,#save,#apply{background:#a3195b;color:#fff}small,label,#hint,th,#routePanel p,#routePanel summary,#txPanel p,#cfg p,#routeSummary,#routePanel pre{color:#48647a}.on,button:hover{background:#c3dde8;color:#17324a}strong,h3{font-family:Head,sans-serif}#health{font-size:13px}
 #rb{background:#e7f3f6;padding:10px;border-left:4px solid #a3195b}#cfg .fields{grid-template-columns:59px 1.2fr 1.5fr .75fr 1.3fr 40px}@media(max-width:650px){#cfg .fields,#cfg #bridge .fields{grid-template-columns:1fr 1fr!important}}
 </style>
-<header><strong><b>HP</b>Radar &nbsp; <small>Skyfeed R9.2 · Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header><div class="line" id="health"><span id="perf">Đang đo CPU và RAM</span><span id="flow"></span><span id="warn"></span><button id="edit">Cấu hình I/O</button></div>
+<header><strong><b>HP</b>Radar &nbsp; <small>Skyfeed R9.3 · Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header><div class="line" id="health"><span id="perf">Đang đo CPU và RAM</span><span id="flow"></span><span id="warn"></span><button id="edit">Cấu hình I/O</button></div>
 <dialog id="cfg"><form id="form">
 <div class="line"><strong>Cấu hình Skyfeed</strong><button type="button" id="cancel">Đóng</button></div>
 <h3>Đầu vào <button type="button" id="addI">+ Thêm nguồn</button></h3>
@@ -39,12 +39,14 @@ body,#cfg,#cfg .actions{background:#f6fafb;color:#17324a;font:14px Text,sans-ser
 <label>Kinh độ<input id="airlon" type="text" inputmode="decimal"></label>
 <label>Cao độ (m MSL)<input id="airalt" type="text" inputmode="numeric"></label></div>
 <p>Chọn một đầu vào Beast. Cần sharing key hiện có. Key lưu bằng DPAPI trên Windows và truyền tới AirNav qua TCP không mã hóa. Nhập dấu - khi tắt để xóa. Tọa độ và cao độ là ghi chú cục bộ, có thể bỏ trống cả ba ô.</p></div>
-<p id="airremote">Nhập IPv4 và cổng nhận Beast của máy đích. Cấu hình sharing key trên máy đó.</p><h3>FlightAware · ADEPT 2.2 · TLS 1.3</h3>
+<p id="airremote">Nhập IPv4 và cổng nhận Beast của máy đích. Cấu hình sharing key trên máy đó.</p><h3>FlightAware</h3>
+<label>Chế độ gửi<select id="famode"><option value="0">Native · ADEPT 2.2 · TLS 1.3</option><option value="1">PiAware · Docker Desktop</option></select></label>
 <div class="fields" style="grid-template-columns:60px 95px 1fr">
 <label>Bật<input id="faon" type="checkbox"></label>
 <label>Nguồn<select id="fasrc"><option value="0">IN 1</option><option value="1">IN 2</option><option value="2">IN 3</option><option value="3">IN 4</option><option value="4">IN 5</option><option value="5">IN 6</option><option value="6">IN 7</option><option value="7">IN 8</option></select></label>
 <label>Feeder ID<input type="password" id="fakey" autocomplete="off" maxlength="36"></label></div>
-<p>Thử nghiệm Windows 11. Dùng UUID FlightAware hiện có, dừng PiAware cùng ID trước khi bật. Chỉ gửi DF17 sau khi đăng nhập thành công. Nhập dấu - khi tắt để xóa.</p><h3>FR24 · Docker Desktop</h3>
+<p>Dừng các máy khác dùng cùng Feeder ID trước khi bật. Để trống để giữ ID đã lưu. Nhập dấu - khi tắt để xóa.</p>
+<p id="fahelp"></p><h3>FR24 · Docker Desktop</h3>
 <div class="fields" style="grid-template-columns:60px 95px 1fr">
 <label>Bật<input id="fron" type="checkbox"></label>
 <label>Nguồn<select id="frsrc"><option value="0">IN 1</option><option value="1">IN 2</option><option value="2">IN 3</option><option value="3">IN 4</option><option value="4">IN 5</option><option value="5">IN 6</option><option value="6">IN 7</option><option value="7">IN 8</option></select></label>
@@ -116,12 +118,43 @@ async function update(){
 function refresh(){clients=clientData&&Math.abs(last-clientData.now)<22&&Array.isArray(clientData.clients)?clientData.clients:[];cards()}
 select(selected);new ResizeObserver(draw).observe(map);draw();
 const fmt=n=>n.toLocaleString('vi-VN'),age=n=>n<0?'—':(n/1000).toFixed(1)+' s';
-const phase={waiting_client:'Đợi fr24feed',docker_unavailable:'Không tìm thấy Docker CLI',compose_error:'Compose lỗi',starting:'Khởi động',tls:'Đang bắt tay TLS',auth:'Đang xác thực',rejected:'Từ chối xác thực',off:'Đã tắt',connecting:'Đang nối',retry:'Chờ nối lại',dns:'Tra DNS',waiting:'Chờ dữ liệu',idle:'Im lặng',sending:'Đang gửi',paused:'Tạm dừng'};
+const phase={stopping:'Đang dừng',engine_offline:'Docker chưa chạy',waiting_client:'Đợi client nhận Beast',docker_unavailable:'Không tìm thấy Docker CLI',compose_error:'Compose lỗi',starting:'Khởi động',tls:'Đang bắt tay TLS',auth:'Đang xác thực',rejected:'Từ chối xác thực',off:'Đã tắt',connecting:'Đang nối',retry:'Chờ nối lại',dns:'Tra DNS',waiting:'Chờ dữ liệu',idle:'Im lặng',sending:'Đang gửi',paused:'Tạm dừng'};
 let historyRX=[],historyTX=[];
-const dockerHelp={engine_offline:'Nhấp phải biểu tượng Skyfeed → FR24 · Mở Docker Desktop. Tự thử lại sau 5 giây',permission_denied:'Kiểm tra quyền truy cập Docker',platform_mismatch:'Chuyển Docker sang Linux containers',port_busy:'Kiểm tra cổng 32159 và 18754',compose_missing:'Kiểm tra Docker Compose v2',registry_denied:'Kiểm tra quyền tải image',registry_network:'Kiểm tra DNS, proxy hoặc TLS khi tải image',registry_limit:'Chạm giới hạn tải image',disk_full:'Ổ đĩa Docker đầy',container_conflict:'Kiểm tra project skyfeed-fr24-r9',cli_launch:'Kiểm tra đường dẫn Docker Desktop'};
+const dockerHelp={engine_offline:'Nhấp phải biểu tượng Skyfeed → Mở Docker Desktop. Tự thử lại sau 5 giây',permission_denied:'Kiểm tra quyền truy cập Docker',platform_mismatch:'Chuyển Docker sang Linux containers',port_busy:'Kiểm tra cổng 32159 và 18754',compose_missing:'Kiểm tra Docker Compose v2',registry_denied:'Kiểm tra quyền tải image',registry_network:'Kiểm tra DNS, proxy hoặc TLS khi tải image',registry_limit:'Chạm giới hạn tải image',disk_full:'Ổ đĩa Docker đầy',container_conflict:'Kiểm tra project skyfeed-fr24-r9',cli_launch:'Kiểm tra đường dẫn Docker Desktop'};
+function faHelp(){
+ $('fahelp').textContent=$('famode').value==='1'
+  ?'Docker Desktop Linux sẽ tải PiAware của SDR Enthusiasts và relay. Chuyển Beast qua cổng nội bộ 32158. MLAT tắt. Người có quyền Docker inspect có thể đọc Feeder ID.'
+  :'Thử nghiệm trên Windows 11. Chỉ gửi báo cáo DF17 sau khi xác thực. Nếu bị từ chối, xem thông tin đăng nhập ở bảng đầu ra.';
+}
+$('famode').onchange=faHelp;
+const faReasons={unspecified:'Không có lý do',other:'Lý do khác',duplicate_session:'Trùng phiên',mac:'Địa chỉ MAC',version:'Phiên bản',feeder_id:'Feeder ID',clock:'Đồng hồ',missing_field:'Thiếu trường',authorization:'Quyền truy cập',unsupported:'Chưa hỗ trợ'};
+const faId={absent:'Máy chủ không gửi ID',match:'ID khớp',different:'ID khác với cấu hình',invalid:'ID trả về sai định dạng'};
+function feedStats(x,label){
+ const pa=x.protocol==='piaware_docker', managed=pa||x.protocol==='beast_out';
+ if(!x.enabled&&x.state==='off')return label+' · Đã tắt';
+ const items=[label,'IN '+(x.source+1),phase[x.state]||x.state];
+ if(managed){
+   items.push(x.engine);
+   const help=pa?{...dockerHelp,port_busy:'Kiểm tra cổng 32158',container_conflict:'Kiểm tra project skyfeed-piaware-r9'}:dockerHelp;
+   if(x.compose_reason)items.push(x.compose_reason+' ('+x.compose_exit+')',help[x.compose_reason]||'Kiểm tra Docker Desktop');
+   items.push(x.relay_ack_ms<0?'Chưa có ACK relay':'ACK nội bộ '+age(x.relay_ack_ms),'Kiểm tra tài khoản '+(pa?'FlightAware':'FR24'));
+ }else{
+   items.push(x.authenticated?'Đã xác thực':x.tls?'TLS OK':'Chưa xác thực');
+   if(x.server_cert_verified)items.push('Đã xác minh chứng thư máy chủ');
+   if(x.client_cert_requested)items.push('Máy chủ yêu cầu chứng thư client');
+   if(x.tls_detail)items.push(x.tls_detail);
+   if(x.login_status)items.push('Login '+x.login_status);
+   if(x.reason_class)items.push('Nhóm lý do '+(faReasons[x.reason_class]||x.reason_class));
+   if(x.id_check)items.push(faId[x.id_check]||x.id_check);
+   items.push(x.reports_queued+' báo cáo xếp hàng');
+ }
+ items.push(x.kbit_s.toFixed(2)+' kbit/s','TX '+fmt(x.tx_bytes)+' B','hàng đợi '+x.queue_bytes+' B','tràn '+x.overflows);
+ if(x.last_event)items.push(x.last_event+(x.last_error?' '+x.last_error:''));
+ return items.join(' · ');
+}
 function monitor(r){
- {const x=r.fr24;if(x)$('frstats').textContent='Flightradar24 · '+(x.enabled?'IN '+(x.source+1)+' · '+(phase[x.state]||x.state)+' · '+x.engine+(x.compose_reason?' · '+x.compose_reason+' ('+x.compose_exit+') · '+(dockerHelp[x.compose_reason]||'Kiểm tra Docker Desktop'):'')+' · '+(x.relay_ack_ms<0?'Chưa có ACK relay':'ACK nội bộ '+age(x.relay_ack_ms))+' · Kiểm tra tài khoản FR24' +' · '+x.kbit_s.toFixed(2)+' kbit/s · TX '+fmt(x.tx_bytes)+' B · hàng đợi '+x.queue_bytes+' B · tràn '+x.overflows+(x.last_event?' · '+x.last_event+' '+x.last_error:''):'Đã tắt')}
- {const x=r.flightaware;if(x)$('fastats').textContent='FlightAware · '+(x.enabled?'IN '+(x.source+1)+' · '+(phase[x.state]||x.state)+' · '+(x.authenticated?'Đã xác thực':x.tls?'TLS OK':'Chưa xác thực')+(x.client_cert_requested?' · Máy chủ yêu cầu chứng thư client':'')+(x.server_cert_verified?' · Đã kiểm tra chứng thư máy chủ':'')+(x.tls_detail?' · '+x.tls_detail:'')+' · '+x.reports_queued+' báo cáo xếp hàng' +' · '+x.kbit_s.toFixed(2)+' kbit/s · TX '+fmt(x.tx_bytes)+' B · hàng đợi '+x.queue_bytes+' B · tràn '+x.overflows+(x.last_event?' · '+x.last_event+' '+x.last_error:''):'Đã tắt')}
+ if(r.fr24)$('frstats').textContent=feedStats(r.fr24,'Flightradar24');
+ if(r.flightaware)$('fastats').textContent=feedStats(r.flightaware,r.flightaware.protocol==='piaware_docker'?'FlightAware · PiAware Docker':'FlightAware · Native');
  let sum=(a,f)=>a.reduce((v,x)=>v+f(x),0),b=r.airnav;
  const more=[r.flightaware,r.fr24].filter(x=>x&&x.enabled);
  let rxRate=sum(r.routes,x=>x.kbit_s),txRate=sum(r.outputs,x=>x.kbit_s)+b.kbit_s+sum(more,x=>x.kbit_s);
@@ -196,6 +229,7 @@ $('edit').onclick=async()=>{
  for(const x of config.inputs)fieldRow('I',x);
  for(const x of config.outputs)fieldRow('O',x);
  const fa=config.flightaware;
+ $('famode').value=fa.docker?'1':'0';faHelp();
  $('faon').checked=!!fa.on;$('fasrc').value=String(fa.src);
  $('fakey').value='';$('fakey').placeholder=fa.hasKey?'Đã lưu · bỏ trống để giữ':'36 ký tự';
  const fr=config.fr24;
@@ -223,7 +257,7 @@ function encode(){
  rows.push('A,'+fields.join(','));
  const faid=$('fakey').value.trim()||(config.flightaware.hasKey?'*':'-');
  if(/[\n\r,]/.test(faid))throw Error('Sai định dạng FlightAware');
- rows.push(['F',+$('faon').checked,$('fasrc').value,faid].join(','));
+ rows.push(['F',+$('faon').checked,$('fasrc').value,faid,$('famode').value].join(','));
  const frid=$('frkey').value.trim()||(config.fr24.hasKey?'*':'-');
  if(/[\n\r,]/.test(frid))throw Error('Sai định dạng Flightradar24');
  rows.push(['T',+$('fron').checked,$('frsrc').value,frid].join(','));
@@ -236,7 +270,7 @@ $('form').onsubmit=async e=>{
   const body=encode();
   const dest=[...$('outputs').children].filter(row=>val(row,'on').checked).map(row=>val(row,'host').value+':'+val(row,'port').value);
   if(val($('bridge').firstChild,'on').checked)dest.push($('airmode').value==='1'?'AirNav Radar · sharing key và dữ liệu qua TCP không mã hóa':'RBFeeder '+val($('bridge').firstChild,'host').value+':'+val($('bridge').firstChild,'port').value);
-  if($('faon').checked)dest.push('FlightAware · ADEPT 2.2 · TLS 1.3');
+  if($('faon').checked)dest.push($('famode').value==='1'?'FlightAware · PiAware Docker · chia sẻ Feeder ID với container':'FlightAware · ADEPT 2.2 · TLS 1.3');
   if($('fron').checked)dest.push('FR24 · Docker Desktop');
   if(dest.length&&!confirm('Áp dụng và chia sẻ dữ liệu với\n'+dest.join('\n')))return;
   const res=await fetch('/apply',{method:'POST',headers:{'X-Skyfeed':'R3'},body});

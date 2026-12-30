@@ -26,3 +26,13 @@ with ExitStack() as ctx:
         assert r['flightaware']['hasKey'] and r['airnav']['hasKey'] and not r['fr24']['on']
         print('PASS R8 config migration to R9')
     finally:p.terminate();p.wait()
+    for pad,expected in [(bytes(3),0),(b'\x01xx',0),(b'\x01PA',1)]:
+        profile=prev[:144]+struct.pack('<I',0x53330901)+prev[148:-3]+pad+bytes(48)
+        path.write_bytes(profile)
+        p=subprocess.Popen(['out/harness']+list(map(str,ports)),env=dict(os.environ,TESTCFG=str(path)))
+        try:
+            for s in [a,b]:ctx.enter_context(s.accept()[0])
+            r=json.load(urllib.request.urlopen(url+'/config.json'))
+            assert r['flightaware']['hasKey'] and r['flightaware']['docker']==expected and path.read_bytes()==profile
+        finally:p.terminate();p.wait()
+    print('PASS R9 profile retains Feeder ID, Docker requires explicit mode tag')

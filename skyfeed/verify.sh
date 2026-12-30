@@ -19,3 +19,7 @@ openssl verify -check_ss_sig -CAfile ca/flightaware-root.cert.pem ca/flightaware
 gcc -O2 -ffreestanding -Wall -Werror -Wno-unused-function testschannel.c -o out/testschannel
 out/testschannel
 echo 'PASS simulated Schannel 590624, single retry, repeated request, hostname-policy rejection'
+python3 testpia.py
+gcc -O2 -ffreestanding -Wall -Werror -Wno-unused-function -Wno-trigraphs testmanaged.c -o out/testmanaged
+out/testmanaged
+echo 'PASS simulated Windows Compose launch, separate projects, failed stop, retry, parallel shutdown'

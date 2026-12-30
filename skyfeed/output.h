@@ -37,6 +37,7 @@ static void queueData(Source*r,const char*s,int len,int data){
  memset(r->payload+r->pending,data,len);r->pending+=len;
 }
 static void distribute(int id,const char*data,int n){
+ if(pa.state==2&&cfg.fa.on&&cfg.fa.docker&&cfg.fa.src==id)queueData(&pa,data,n,1);
  if(fr.state==2&&cfg.fr.src==id)queueData(&fr,data,n,1);
  if(!cfg.air.managed&&rb.state==2&&cfg.rb.src==id)queueData(&rb,data,n,1);
  for(int i=0;i<N;i++){

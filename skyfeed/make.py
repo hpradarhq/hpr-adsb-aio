@@ -9,11 +9,13 @@ if hashlib.sha256(root).hexdigest()!='6c5167ab22712d5f1d1d4866af85267bffed8f6079
     raise ValueError("Unexpected FlightAware root")
 Path('out').mkdir(exist_ok=True)
 Path('out/root.h').write_text('static const u8 flightRoot[]={'+','.join(map(str,root))+'};\n')
-manifest=Path("compose.template").read_text().replace("@RELAY@",textwrap.indent(Path("relay.py").read_text().rstrip(),"        "))
-assert manifest.count("%")==1 and len(manifest)<3500
-Path("out").mkdir(exist_ok=True)
-Path("out/manifest.h").write_text("#define MANIFEST "+json.dumps(manifest)+"\n")
-
+def compose_header(template, header, token, incoming, receiver):
+    script=Path("relay.py").read_text().rstrip().replace("32159",str(incoming)).replace("30005",str(receiver))
+    manifest=Path(template).read_text().replace("@RELAY@",textwrap.indent(script,"        "))
+    assert manifest.count("%")==1 and "%s" in manifest and len(manifest.encode())<3500
+    Path(header).write_text("#define "+token+" "+json.dumps(manifest)+"\n")
+compose_header("compose.template","out/manifest.h","MANIFEST",32159,30005)
+compose_header("piaware.template","out/piaware.h","PIAWARE_MANIFEST",32158,32005)
 out=Path('out');out.mkdir(exist_ok=True)
 def call(*a):run(list(a),check=True)
 call('gcc','-c','-Wall','-Werror','-mabi=ms','-mno-red-zone','-maccumulate-outgoing-args','-Os','-fno-strict-aliasing','-ffreestanding','-fpie','-fno-ident','-fno-asynchronous-unwind-tables','-fno-unwind-tables','-fshort-wchar','-Wno-trigraphs','-fno-stack-protector','-fno-builtin','tray.c','-o','out/tray.o')

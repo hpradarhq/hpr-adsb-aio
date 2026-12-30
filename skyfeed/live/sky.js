@@ -33,7 +33,7 @@
    }catch(e){alert(e.message)}
  };
  $('resetdb').onclick=()=>{if(confirm('Xóa danh mục ICAO đã nhập trong trình duyệt?')){localStorage.removeItem('sky.types');location.reload()}};
- if(window.DEMO){$('sf').onclick=()=>window.skyNotice('Preview · Sample aircraft only. Run Skyfeed-Tray-R9.2.exe for live telemetry.');$('sfline').textContent='Preview · Simulated aircraft';$('sfperf').textContent='Map and aircraft controls are active';return}
+ if(window.DEMO){$('sf').onclick=()=>window.skyNotice('Preview · Sample aircraft only. Run Skyfeed-Tray-R9.3.exe for live telemetry.');$('sfline').textContent='Preview · Simulated aircraft';$('sfperf').textContent='Map and aircraft controls are active';return}
  async function stats(){
   try{
    const r=await (await fetch('telemetry.json',{signal:AbortSignal.timeout(4000)})).json(),rb=r.airnav;
