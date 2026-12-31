@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HPRadar • Hải Phòng</title>
+<style>
+*{box-sizing:border-box}body{background:#09141f;color:#e6f1fb;font:14px system-ui;margin:auto;max-width:1580px;padding:18px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin:0 0 16px}b{color:#63ebcf}strong{font-size:22px;letter-spacing:-1px}small,label{color:#a5bcd1}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:14px}aside,article,#map{border:1px solid #294155;border-radius:14px;background:#101f2d;overflow:hidden}aside,article{padding:16px}article{margin-top:14px;overflow:auto}h3{margin:0 0 12px}button,input{font:inherit;color:inherit;border:1px solid #354d61;background:#192f42;border-radius:8px;padding:8px;cursor:pointer}button:hover,.on{border-color:#52dbbd;color:#74eed3}.rx{display:block;text-align:left;width:100%;margin:7px 0;line-height:1.65}.rx small{display:block}input{width:100%;cursor:text;margin:4px 0 9px;background:#09141f;font-family:monospace}#save{background:#57e3c4;color:#072420;font-weight:650}#map{position:relative;min-height:450px;touch-action:none;cursor:grab;isolation:isolate;background:#172e40}#tiles,#marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;filter:saturate(.63)}.pin{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50%;font-size:12px;font-weight:bold;background:#073c40;color:#fff;border:2px solid #62ffdd;box-shadow:0 1px 6px #0006;min-width:34px;height:34px;padding:0}.plane{background:transparent;border:0;width:24px;height:24px;min-width:0;box-shadow:none;filter:drop-shadow(0 1px 2px #0009)}.plane svg{fill:#1851bc;stroke:white;stroke-width:1.3}.draft{background:#a04e0c;border-color:#ffd092}nav,footer,#note{position:absolute;z-index:3;left:10px;top:10px;gap:4px}nav button{background:#0c2033ee}footer,#note{top:auto;bottom:0;left:auto;right:0;font-size:11px;background:#071728e8;padding:5px 9px}#note{bottom:30px;left:10px;right:auto;border-radius:6px}#note:empty{display:none}a{color:#99e6ff}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:left;font:13px monospace}td,th{padding:10px;border-bottom:1px solid #23384b}th{color:#9ebad1;font-weight:400}tr[data-pos]{cursor:pointer}tr[data-pos]:hover{background:#193047}p{line-height:1.5}#status{color:#ffcb82}#hint{font-size:12px;color:#afc4d7}#map.pick{cursor:crosshair}#map.pick .pin{pointer-events:none}@media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:380px}body{padding:9px}}
+
+#list{max-height:210px;overflow:auto}#routes{max-height:350px;overflow:auto}
+#routes th{position:sticky;top:0;background:#122637}
+#routeSummary{font-size:14px;font-weight:500;color:#a5bcd1}
+#routePanel h3{margin-bottom:5px}#routePanel p{color:#a5bcd1;margin:6px 0 10px}
+#routes td:nth-child(n+5),#routes th:nth-child(n+5){text-align:right}
+#routePanel details{margin-top:10px}#routePanel summary{cursor:pointer;color:#a5bcd1}
+</style>
+<header><strong><b>HP</b>Radar &nbsp; <small>Hải Phòng</small></strong><span id="status">Đang đọc dữ liệu</span></header>
+<main><div id="map"><div id="tiles"></div><div id="marks"></div>
+<nav><button id="plus" aria-label="Phóng to">＋</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="home">Hải Phòng</button><button id="focusRx">Về trạm</button><button id="fit">Toàn cảnh</button></nav>
+<div id="note"></div><footer><span id="level"></span> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer></div>
+<aside><h3>Trạm thu</h3><div id="list"></div>
+<p id="hint">Chọn trạm, nhập tọa độ anten WGS84 hoặc chọn điểm trên bản đồ. Tọa độ lưu trong trình duyệt này.</p>
+<form id="editor"><label>Vĩ độ · Latitude<input id="lat" type="number" step="any" required min="-85.051128" max="85.051128"></label><label>Kinh độ · Longitude<input id="lon" type="number" step="any" required min="-180" max="180"></label>
+<div class="line"><button type="button" id="pick">Chọn điểm</button><button id="save">Lưu vị trí</button><button type="button" id="clear">Xóa</button></div></form>
+<p id="msg" role="status"></p></aside></main>
+<article id="routePanel">
+<h3>Kết nối TCP &nbsp; <span id="routeSummary">Đang đọc</span></h3>
+<p id="listeners"></p>
+<div id="routes"><table><thead><tr><th>Chiều<th>Địa chỉ<th>Giao thức<th>TCP<th>Nhận (B)<th>Gửi (B)<th>kbit/s<th>Kết nối lại</thead><tbody id="routeRows"></tbody></table></div>
+<details><summary>Cách đọc số liệu</summary><p>Byte cộng dồn từ khi mở tiến trình, gồm cả bản tin điều khiển. Tốc độ tính theo chiều chính của từng tuyến. Số lần kết nối lại chỉ tính những lần thành công. Kết nối TCP chưa chứng minh đối tác nhận dữ liệu hoặc ghi nhận đóng góp. Hai trạng thái đó hiện chưa có bằng chứng.</p></details></article>
+<article><h3 id="count">Máy bay · 60 giây gần nhất</h3>
+<table><thead><tr><th>ICAO<th>Chuyến bay<th>Cao độ ft<th>Tốc độ kt<th>Hướng °<th>RSSI dBFS<th>Đã qua (s)<th>Vị trí</thead><tbody id="rows"></tbody></table></article>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),map=$('map'),hp=[20.8667,106.6833],rad=Math.PI/180;
+let rx=[{id:'192.168.11.179:30005',tag:'179',protocol:'Beast',pos:null},{id:'192.168.11.227:30003',tag:'227',protocol:'SBS',pos:null}];
+const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=85.051128&&Math.abs(p[1])<=180;
+const key=r=>'skyfeed.pos.'+r.id;
+for(const r of rx)try{let p=JSON.parse(localStorage.getItem(key(r)));if(valid(p))r.pos=p}catch{}
+let selected=rx[0],center=rx.find(r=>r.pos)?.pos||hp,z=10,planes=[],clients=[],picking=false,drag=null,draft=null;
+const size=()=>256*2**z,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function xy([a,b]){return [(b+180)/360*size(),(1-Math.asinh(Math.tan(a*rad))/Math.PI)*size()/2]}
+function ll(x,y){return [Math.atan(Math.sinh(Math.PI*(1-2*clamp(y/size(),0,1))))/rad,((x/size()%1+1)%1)*360-180]}
+const dimensions=()=>[map.clientWidth/2,map.clientHeight/2];
+function origin(){let [x,y]=xy(center),[w,h]=dimensions();return [x-w,y-h]}
+const tileCache=new Map();
+function draw(){
+ const [x,y]=origin(),n=2**z,required=new Set();
+ for(let i=Math.floor(x/256);i*256<x+map.clientWidth;i++)for(let j=Math.max(0,Math.floor(y/256));j<n&&j*256<y+map.clientHeight;j++){
+ const k=z+'/'+i+'/'+j;required.add(k);let img=tileCache.get(k);
+ if(!img){img=new Image();img.alt='';img.draggable=false;tileCache.set(k,img);$('tiles').append(img);
+ img.onerror=()=>{img.hidden=true;if(img.isConnected)$('note').textContent='Không tải được bản đồ nền · Kiểm tra Internet'};
+ img.src='https://tile.openstreetmap.org/'+z+'/'+((i%n+n)%n)+'/'+j+'.png'}
+ img.style.left=i*256-x+'px';img.style.top=j*256-y+'px'}
+ for(const [k,img] of tileCache)if(!required.has(k)){img.remove();tileCache.delete(k)}
+ $('level').textContent='Z'+z;$('note').textContent=[...tileCache.values()].some(i=>i.hidden)?'Không tải được bản đồ nền':'';
+ marks()
+}
+function pin(p,name,cls,title,click){
+ const [x,y]=xy(p),[a,b]=origin(),btn=document.createElement('button');
+ btn.className='pin '+cls;btn.textContent=name;btn.title=title;btn.setAttribute('aria-label',title);btn.style.left=(x-a)+'px';btn.style.top=(y-b)+'px';btn.onclick=click;$('marks').append(btn);return btn
+}
+const hasPos=a=>valid([a.lat,a.lon])&&(a.seen_pos??a.seen)<=60;
+function marks(){
+ $('marks').replaceChildren();
+ for(const a of planes.filter(hasPos)){
+ const name=(a.flight||'').trim()||a.hex;
+ let btn=pin([a.lat,a.lon],'','plane',name+' · '+(a.alt_baro??'—')+' ft',()=>{$('note').textContent=name+' · '+a.lat+', '+a.lon});
+ btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 1Q14 1 14 9L23 15V18L14 15L13 20L16 22V23L12 22L8 23V22L11 20L10 15L1 18V15L10 9Q10 1 12 1"/></svg>';
+ btn.firstChild.style.transform='rotate('+(Number(a.track)||0)+'deg)'
+ }
+ for(const r of rx)if(r.pos)pin(r.pos,r.tag,'',r.id+' · '+r.pos.join(', '),()=>select(r));
+ if(draft)pin(draft,'+','draft','Vị trí chưa lưu',()=>{})
+}
+function cards(){
+ $('list').replaceChildren();
+ for(const r of rx){let b=document.createElement('button');b.className='rx'+(r===selected?' on':'');b.onclick=()=>select(r);
+ b.textContent=r.tag+' · '+r.id+' · '+r.protocol;
+ const found=clients.find(c=>String(c[1]).trim().replace(/\s+port\s+/,':')===r.id);
+ for(const t of [r.pos?r.pos.map(v=>v.toFixed(6)).join(', '):'Chưa đặt tọa độ',found?found[4]+' msg/s · '+found[2]+' kbit/s · '+found[3]+' s':r.id==='USB-RTL'||r.id==='IQ-replay'?'Nguồn cục bộ':'Chưa có dữ liệu kết nối']){let s=document.createElement('small');s.textContent=t;b.append(s)}
+ $('list').append(b)}
+}
+function mode(v){picking=v;map.classList.toggle('pick',v);$('pick').textContent=v?'Hủy chọn':'Chọn điểm';$('msg').textContent=v?'Chạm vào vị trí anten '+selected.tag:''}
+function select(r){selected=r;mode(false);draft=null;$('lat').value=r.pos?.[0]??'';$('lon').value=r.pos?.[1]??'';cards();marks()}
+$('pick').onclick=()=>mode(!picking);
+function save(p){try{if(p)localStorage.setItem(key(selected),JSON.stringify(p));else localStorage.removeItem(key(selected))}catch{$('msg').textContent='Trình duyệt chặn lưu tọa độ';return}
+ selected.pos=p;select(selected);if(p){center=p;draw()}$('msg').textContent=p?'Đã lưu trạm '+selected.tag:'Đã xóa vị trí'}
+$('editor').onsubmit=e=>{e.preventDefault();let p=[$('lat').valueAsNumber,$('lon').valueAsNumber];if(valid(p))save(p)};
+$('clear').onclick=()=>{if(!selected.pos||confirm('Xóa vị trí '+selected.id+'?'))save(null)};
+function zoom(delta,dx=0,dy=0){let old=z,[x,y]=xy(center);z=clamp(z+delta,3,19);const k=2**(z-old);center=ll((x+dx)*k-dx,(y+dy)*k-dy);draw()}
+$('plus').onclick=()=>zoom(1);$('minus').onclick=()=>zoom(-1);
+$('home').onclick=()=>{center=hp;z=10;draw()};
+$('focusRx').onclick=()=>{if(!selected.pos){$('msg').textContent='Trạm chưa có tọa độ';return}center=selected.pos;z=13;draw()};
+$('fit').onclick=()=>{const ps=rx.map(r=>r.pos).filter(valid).concat(planes.filter(hasPos).map(a=>[a.lat,a.lon]));if(!ps.length)return $('home').click();
+ for(z=13;z>=3;z--){let v=ps.map(xy),xs=v.map(p=>p[0]),ys=v.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);if(z===3||(r-l<map.clientWidth-90&&b-t<map.clientHeight-120)){center=ll((l+r)/2,(t+b)/2);break}}draw()};
+map.onwheel=e=>{e.preventDefault();let r=map.getBoundingClientRect();zoom(e.deltaY>0?-1:1,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)};
+map.onpointerdown=e=>{if(e.target.closest('button,a,footer')||!e.isPrimary)return;map.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,...xy(center)]};
+map.onpointermove=e=>{if(!drag||!e.isPrimary)return;center=ll(drag[2]+drag[0]-e.clientX,drag[3]+drag[1]-e.clientY);draw()};
+map.onpointercancel=()=>drag=null;
+map.onpointerup=e=>{if(!drag||!e.isPrimary)return;if(picking&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
+ const rect=map.getBoundingClientRect(),[x,y]=origin();draft=ll(x+e.clientX-rect.left-map.clientLeft,y+e.clientY-rect.top-map.clientTop).map(v=>+v.toFixed(6));
+ $('lat').value=draft[0];$('lon').value=draft[1];mode(false);$('msg').textContent='Ghim cam là bản nháp. Bấm Lưu vị trí để xác nhận.';marks()}drag=null};
+function table(){
+ $('rows').replaceChildren();$('count').textContent=planes.length+' máy bay trong 60 giây · '+planes.filter(hasPos).length+' có vị trí';
+ for(const a of planes){const row=$('rows').insertRow();for(const k of ['hex','flight','alt_baro','gs','track','rssi','seen'])row.insertCell().textContent=a[k]??'—';row.insertCell().textContent=hasPos(a)?a.lat+', '+a.lon:'—';
+ if(hasPos(a)){row.dataset.pos=1;row.onclick=()=>{center=[a.lat,a.lon];z=10;draw();map.scrollIntoView()}}}marks()
+}
+let last,changed=0,nextClients=0,clientData;
+async function get(path){const res=await fetch(path,{signal:AbortSignal.timeout(4000)});if(!res.ok)throw Error();return res.json()}
+async function update(){
+ try{const d=await get('aircraft.json');
+ if(!Number.isFinite(d.now)||!Array.isArray(d.aircraft))throw Error();
+ if(d.now!==last){last=d.now;changed=Date.now()}
+ if(Date.now()-changed>6000)throw Error();
+ planes=d.aircraft.filter(a=>a.seen<=60).sort((a,b)=>a.seen-b.seen);
+ $('status').textContent='Đang nhận · '+d.messages+' bản tin';$('status').style.color='#63ebcf';
+ if(Date.now()>=nextClients){nextClients=Date.now()+10000;get('clients.json').then(c=>{clientData=c;refresh()}).catch(()=>{clientData=null;refresh()})}
+ }catch{planes=[];last=undefined;$('status').textContent='Mất dữ liệu hoặc dữ liệu cũ';$('status').style.color=''}
+ refresh();table();setTimeout(update,2000)}
+function refresh(){clients=clientData&&Math.abs(last-clientData.now)<22&&Array.isArray(clientData.clients)?clientData.clients:[];cards()}
+select(selected);new ResizeObserver(draw).observe(map);draw();
+let prior=new Map(),sampleAt=0;
+async function pollRoutes(){
+ try{
+  const r=await get('routes.json'), now=performance.now(), elapsed=now-sampleAt, next=new Map();
+  const live=r.routes.filter(x=>x.connected).length;
+  $('routeSummary').textContent=live+' / '+r.routes.length+' đang kết nối';
+  $('listeners').textContent=r.listeners.length?'Cổng TCP lắng nghe · '+r.listeners.map(x=>x.protocol+' '+x.port).join(' · '):'Chưa bật cổng cho client ngoài';
+  $('routeRows').replaceChildren();
+  for(const x of r.routes){
+   const incoming=x.direction==='in', row=$('routeRows').insertRow();
+   const bytes=incoming?x.rx_bytes:x.tx_bytes,old=prior.get(x.endpoint);
+   const rate=x.connected&&old!=null&&bytes>=old&&elapsed>0?(8*(bytes-old)/elapsed).toFixed(1):'—';
+   next.set(x.endpoint,bytes);
+   for(const v of [incoming?'VÀO':'RA',x.endpoint,x.protocol,x.connected?'Đã nối':'Chưa nối',x.rx_bytes.toLocaleString('vi-VN'),x.tx_bytes.toLocaleString('vi-VN'),rate,Math.max(0,x.connections-1)])row.insertCell().textContent=v;
+   row.cells[3].style.color=x.connected?'#63ebcf':'#ffcb82';
+  }
+  prior=next;sampleAt=now
+ }catch{
+  $('routeRows').replaceChildren();$('routeSummary').textContent='Mất dữ liệu';$('listeners').textContent='';prior.clear()
+ }
+ setTimeout(pollRoutes,2000)
+}
+async function init(){
+pollRoutes();
+try{
+const entries=await get('stations.json');
+if(entries.length){
+rx=entries;for(const r of rx){try{const pos=JSON.parse(localStorage.getItem(key(r)));if(valid(pos))r.pos=pos}catch{}}
+center=rx.find(r=>r.pos)?.pos||hp;select(rx[0]);draw()
+}
+}catch{}
+update()
+}
+if(location.protocol==='file:'){$('status').textContent='Chế độ cục bộ · Cần HTTP để đọc readsb';$('routeSummary').textContent='Cần máy chủ'}else init();
+</script></html>
